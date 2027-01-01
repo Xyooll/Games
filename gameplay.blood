@@ -60,6 +60,19 @@ priv fn world_transaction_pending(s: State) -> bool {
         || s.settlement_pending || io_pending(s)
 }
 
+/// Complete one chunk-ledger read without treating a failed read as an empty ledger.
+priv fn finish_chunk_window_read(mut s: State) {
+    if s.chunk_window_pending > 0u64 { s.chunk_window_pending -= 1u64 }
+    s.chunk_load_pending = s.chunk_window_pending > 0u64
+    s.chunk_window_loaded = s.chunk_window_pending == 0u64 && !s.chunk_window_failed
+}
+
+/// A failed ledger read invalidates the whole snapshot; the next movement retries it.
+priv fn fail_chunk_window_read(mut s: State) {
+    s.chunk_window_failed = true
+    finish_chunk_window_read(mut s)
+}
+
 /// Prevent time advancement while an operation that may change world state
 /// or persistence is unresolved.
 priv fn rest_is_blocked(s: State) -> bool {
@@ -163,6 +176,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.wildlife_species = 0u64
             s.enemy_hp = 0u64
             s.chunk_window_loaded = false
+            s.chunk_window_failed = false
             s.message = "A new world unfolds."
             request_chunk_edits(mut s, mut cmds)
             }
@@ -337,6 +351,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.container_open = false
                     s.container_key = ""
                     s.chunk_window_loaded = false
+            s.chunk_window_failed = false
                     s.world_edits = 0u64
                     s.enemy_hp = 0u64
                     s.wildlife_seen = false
@@ -372,118 +387,82 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.chunk_window_0.edits = snapshot.edits
             s.chunk_window_0.campfires = snapshot.campfires
             s.chunk_window_0.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded1(snapshot) => {
             s.chunk_window_1.edits = snapshot.edits
             s.chunk_window_1.campfires = snapshot.campfires
             s.chunk_window_1.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded2(snapshot) => {
             s.chunk_window_2.edits = snapshot.edits
             s.chunk_window_2.campfires = snapshot.campfires
             s.chunk_window_2.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded3(snapshot) => {
             s.chunk_window_3.edits = snapshot.edits
             s.chunk_window_3.campfires = snapshot.campfires
             s.chunk_window_3.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded4(snapshot) => {
             s.chunk_window_4.edits = snapshot.edits
             s.chunk_window_4.campfires = snapshot.campfires
             s.chunk_window_4.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded5(snapshot) => {
             s.chunk_window_5.edits = snapshot.edits
             s.chunk_window_5.campfires = snapshot.campfires
             s.chunk_window_5.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded6(snapshot) => {
             s.chunk_window_6.edits = snapshot.edits
             s.chunk_window_6.campfires = snapshot.campfires
             s.chunk_window_6.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded7(snapshot) => {
             s.chunk_window_7.edits = snapshot.edits
             s.chunk_window_7.campfires = snapshot.campfires
             s.chunk_window_7.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded8(snapshot) => {
             s.chunk_window_8.edits = snapshot.edits
             s.chunk_window_8.campfires = snapshot.campfires
             s.chunk_window_8.containers = snapshot.containers
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            finish_chunk_window_read(mut s)
         },
         .ChunkEditsFailed0 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed1 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed2 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed3 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed4 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed5 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed6 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed7 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
         .ChunkEditsFailed8 => {
-            s.chunk_window_pending -= 1u64
-            s.chunk_load_pending = s.chunk_window_pending > 0u64
-            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+            fail_chunk_window_read(mut s)
         },
 .EnemyCheckResult(found) => {
             s.enemy_check_pending = false
@@ -863,6 +842,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.chunk_load_pending = false
             s.chunk_window_pending = 0u64
             s.chunk_window_loaded = false
+            s.chunk_window_failed = false
             s.message = "Saved expedition restored."
             request_chunk_edits(mut s, mut cmds)
         },
