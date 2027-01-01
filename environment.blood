@@ -4,7 +4,7 @@ namespace game
 // ============================================================================
 // WORLD ENVIRONMENT — weather and movement-driven day phases
 // ============================================================================
-pub fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
+priv fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
     let moisture = moisture_at(x, y, seed)
     let temperature = temperature_at(x, y, seed)
     let regional_x = x / 64u64
@@ -31,7 +31,7 @@ pub fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
 }
 
 /// The movement-driven world clock divides each 24-tick day into five phases.
-pub fn world_time_name(tick: u64) -> str {
+priv fn world_time_name(tick: u64) -> str {
     let phase = tick % 24u64
     if phase < 4u64 { "Dawn" }
     else if phase < 8u64 { "Morning" }
@@ -40,7 +40,7 @@ pub fn world_time_name(tick: u64) -> str {
     else { "Night" }
 }
 
-pub fn weather_name(kind: u64) -> str {
+priv fn weather_name(kind: u64) -> str {
     if kind == 0u64 { "CLEAR" }
     else if kind == 1u64 { "WIND" }
     else if kind == 2u64 { "FOG" }
@@ -50,6 +50,6 @@ pub fn weather_name(kind: u64) -> str {
 
 /// Fog and storms strengthen hostile manifestations. Other weather has no
 /// direct combat modifier in this development slice.
-pub fn weather_enemy_bonus(kind: u64) -> u64 {
+priv fn weather_enemy_bonus(kind: u64) -> u64 {
     if kind == 2u64 || kind == 4u64 { 1u64 } else { 0u64 }
 }
