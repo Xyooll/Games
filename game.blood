@@ -363,7 +363,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .West => { step(mut s, -1i64, 0i64); check_enemy(mut s, mut cmds) },
         .NewWorld => {
             if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
-                s.message = "Wait for the current Echo record to finish before changing worlds."
+                s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
             s.x = 40u64
