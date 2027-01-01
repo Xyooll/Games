@@ -821,7 +821,7 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending {
         s.message = "Wait for the current chunk or world-object record to finish."
     } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
@@ -858,7 +858,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -948,7 +948,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "No hostile presence is close enough to attack." }
         },
         .Interact => {
-            if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
+            if container_site_at(s.x,s.y,s.seed,s.layer) {
+                if s.container_pending || s.campfire_pending || s.edit_check_pending || s.chunk_load_pending {
+                    s.message = "Wait for the current world storage operation."
+                } else {
+                    s.container_key = container_record_key(s.seed,s.layer,s.x,s.y)
+                    s.container_pending = true
+                    cmds.idb_get("container-load","the-first-expanse",s.container_key)
+                    s.message = "Opening the discovered storehouse..."
+                }
+            } else if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
                 if !s.echo_check_pending {
                     let key = echo_record_key(s.seed, s.layer, s.x, s.y)
                     s.pending_echo_key = key
@@ -1288,6 +1297,46 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_edit_y = 0u64
             s.message = "Resource history could not be checked. Storage may be unavailable."
         },
+        .DepositAll => {
+            if !s.container_open || s.container_pending || s.wood+s.stone+s.food==0u64 {
+                s.message = "Open a storehouse and carry resources before depositing."
+            } else {
+                s.player_pending_wood = 0u64
+                s.player_pending_stone = 0u64
+                s.player_pending_food = 0u64
+                s.container_pending_wood = s.container_wood+s.wood
+                s.container_pending_stone = s.container_stone+s.stone
+                s.container_pending_food = s.container_food+s.food
+                s.container_transfer_mode = 1u64
+                s.container_pending = true
+                let value = web.WireOut.new()
+                value.u64(s.container_pending_wood)
+                value.u64(s.container_pending_stone)
+                value.u64(s.container_pending_food)
+                cmds.idb_put("container-save","the-first-expanse",s.container_key,value.into_vec())
+                s.message = "Saving resource deposit..."
+            }
+        },
+        .WithdrawAll => {
+            if !s.container_open || s.container_pending || s.container_wood+s.container_stone+s.container_food==0u64 {
+                s.message = "Open a storehouse with stored resources before withdrawing."
+            } else {
+                s.player_pending_wood = s.wood+s.container_wood
+                s.player_pending_stone = s.stone+s.container_stone
+                s.player_pending_food = s.food+s.container_food
+                s.container_pending_wood = 0u64
+                s.container_pending_stone = 0u64
+                s.container_pending_food = 0u64
+                s.container_transfer_mode = 2u64
+                s.container_pending = true
+                let value = web.WireOut.new()
+                value.u64(0u64)
+                value.u64(0u64)
+                value.u64(0u64)
+                cmds.idb_put("container-save","the-first-expanse",s.container_key,value.into_vec())
+                s.message = "Saving resource withdrawal..."
+            }
+        },
         .CampfireCheckResult(found) => {
             if found {
                 s.campfire_pending = false
@@ -1304,6 +1353,34 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.campfire_pending = false
             s.pending_campfire_key = ""
             s.message = "Campfire placement could not be checked. No materials were spent."
+        },
+        .ContainerLoaded(inventory) => {
+            s.container_pending = false
+            s.container_open = true
+            s.container_wood = inventory.wood
+            s.container_stone = inventory.stone
+            s.container_food = inventory.food
+            s.message = "Storehouse opened. Its contents are persistent."
+        },
+        .ContainerLoadFailed => {
+            s.container_pending = false
+            s.container_open = false
+            s.message = "Storehouse could not be opened; saved contents were not changed."
+        },
+        .ContainerSaved(ok) => {
+            s.container_pending = false
+            if ok {
+                s.wood = s.player_pending_wood
+                s.stone = s.player_pending_stone
+                s.food = s.player_pending_food
+                s.container_wood = s.container_pending_wood
+                s.container_stone = s.container_pending_stone
+                s.container_food = s.container_pending_food
+                s.message = if s.container_transfer_mode == 1u64 { "All available resources deposited and saved." } else { "Stored resources withdrawn and saved." }
+            } else {
+                s.message = "Storage transfer failed. Carried resources and the saved storehouse remain unchanged."
+            }
+            s.container_transfer_mode = 0u64
         },
         .CampfireRecordResult(ok) => {
             s.campfire_pending = false
@@ -1436,6 +1513,26 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
         match result {
             .Ok(.Ok) => .CampfireRecordResult(true),
             _ => .CampfireRecordResult(false),
+        }
+    }
+    sub.idb("container-load") { move result =>
+        match result {
+            .Ok(.Value(.Some(bytes))) => {
+                let r = web.WireIn.new(bytes)
+                .ContainerLoaded(ContainerInventory {
+                    wood: r.u64() ?? 0u64,
+                    stone: r.u64() ?? 0u64,
+                    food: r.u64() ?? 0u64,
+                })
+            },
+            .Ok(.Value(.None)) => .ContainerLoaded(ContainerInventory {}),
+            _ => .ContainerLoadFailed,
+        }
+    }
+    sub.idb("container-save") { move result =>
+        match result {
+            .Ok(.Ok) => .ContainerSaved(true),
+            _ => .ContainerSaved(false),
         }
     }
     sub.idb("enemy-check") { move result =>
