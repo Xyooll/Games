@@ -274,6 +274,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         s.chunk_window_seed = s.seed
         s.chunk_window_layer = s.layer
         s.chunk_window_loaded = false
+        s.chunk_window_failed = false
         s.chunk_window_pending = 0u64
 
         if cx > 0u64 && cy > 0u64 {
@@ -381,7 +382,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         } else { s.chunk_window_8=ChunkCacheEntry {} }
 
         s.chunk_load_pending = s.chunk_window_pending > 0u64
-        s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        s.chunk_window_loaded = s.chunk_window_pending == 0u64 && !s.chunk_window_failed
         s.message = if s.chunk_window_pending == 0u64 { "The overlapping chunk window is ready." } else { "Loading newly exposed chunks in the active 3×3 window..." }
     }
 }
