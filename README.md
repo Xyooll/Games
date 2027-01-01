@@ -12,7 +12,8 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Echo discoveries, essence, journal entries and layer-crossing progression.
 - Hostile encounters with health, attack and experience progression.
 - Defeated hostile manifestations persist by world seed, dimensional layer and coordinate; revisiting a defeated site does not respawn that manifestation.
-- Resource changes are recorded atomically in per-tile and chunk-local IndexedDB ledgers, preparing persistent edits for chunk-scoped loading.
+- Resource changes are recorded atomically in per-tile and chunk-local IndexedDB ledgers, with lazy migration of older harvest records.
+- Deterministic chunk-local tile sampling reproduces the same base terrain as world-coordinate generation.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
