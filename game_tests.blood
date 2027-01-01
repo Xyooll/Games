@@ -1210,6 +1210,8 @@ test "local terrain detail remains continuous across chunk boundaries" {
     let b = terrain_detail_at(16u64,91u64,23u64)
     let c = terrain_detail_at(31u64,91u64,23u64)
     let d = terrain_detail_at(32u64,91u64,23u64)
-    assert (if a>b {a-b} else {b-a}) <= 4u64
-    assert (if c>d {c-d} else {d-c}) <= 4u64
+    let ab = if a>b {a-b} else {b-a}
+    let cd = if c>d {c-d} else {d-c}
+    assert ab <= 4u64
+    assert cd <= 4u64
 }
