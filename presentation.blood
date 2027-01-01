@@ -64,6 +64,15 @@ priv fn wildlife_tile_class(x: u64, y: u64, seed: u64, layer: u64, tick: u64) ->
     }
 }
 
+/// Give travelers a visible distinction between working hours and rest.
+priv fn npc_tile_class(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> str {
+    if npc_active_at(x,y,seed,layer,tick) {
+        "tile npc npc-active"
+    } else {
+        "tile npc npc-resting"
+    }
+}
+
 /// Render the species saved by the last successful field observation.
 priv fn wildlife_observation_label(s: State) -> str {
     "Field observation: ${wildlife_name(s.wildlife_species)}"
@@ -279,7 +288,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                             } else if settlement_at(wx,wy,s.seed,s.layer) {
                                 v.cls_text("span", "tile settlement", "⌂")
                             } else if npc_roams_to(wx,wy,s.seed,s.layer,s.world_ticks) {
-                                v.cls_text("span", "tile npc", "♙")
+                                v.cls_text("span", npc_tile_class(wx,wy,s.seed,s.layer,s.world_ticks), "♙")
                             } else if wildlife_roams_to(wx,wy,s.seed,s.layer,s.world_ticks) {
                                 v.cls_text("span", wildlife_tile_class(wx,wy,s.seed,s.layer,s.world_ticks), "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
