@@ -17,7 +17,7 @@ The terrain generator is deliberately small. It is a proof of the game-state and
 
 ## Technology
 
-- Blood compiler: `0.0.29` (the version pinned by the selected blood-web development snapshot).
+- Blood compiler: `0.0.30` (pinned in `package.blood`; minimum supported checkout pin for the current toolchain).
 - Browser target: `wasm32-unknown-unknown`.
 - UI/runtime: `anomalyco/blood-web`, pinned at `6584f92cfdea503d8c436a8d6c6c21040738aab4`.
 - Initial presentation: responsive HTML/CSS view. The renderer and world simulation remain separate concerns as the game grows.
@@ -27,19 +27,19 @@ The terrain generator is deliberately small. It is a proof of the game-state and
 The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic.
 
 1. Install Blood using the official instructions: https://github.com/anomalyco/blood
-2. Confirm the compiler reports version `0.0.29`.
+2. Install/select Blood `0.0.30`; the project manifest pins this version.
 3. From this directory, resolve the pinned web dependency with `blood pkg lock`.
 4. Build the Blood island and static browser site:
    ```sh
    blood build game.bw_call -o target/game.wasm --emit cdylib --target wasm32-unknown-unknown --opt z
-   blood run site.main target/site
+   blood run site.main -- target/site
    ```
 5. Serve the generated `target/site` directory with any static HTTP server. For a quick local check:
    ```sh
    python -m http.server 8000 --directory target/site
    ```
 
-The site builder emits the matching blood-web runtime and content-hashed assets. The compiler, package resolution, WASM link and browser boot still need to be exercised on a machine with Blood installed.
+The site builder emits the matching blood-web runtime and content-hashed assets. CI checks the Blood source, links the WebAssembly module, generates the static browser site and uploads the site as a build artifact. Browser execution still requires a separate runtime smoke test.
 
 ## Controls
 
