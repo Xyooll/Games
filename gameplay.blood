@@ -8,6 +8,12 @@ priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
 
+/// Save and load operations are mutually exclusive and temporarily freeze
+/// state-changing player actions until their result message arrives.
+priv fn io_pending(s: State) -> bool {
+    s.save_pending || s.load_pending
+}
+
 @derive(Copy, Eq, Show, Default)
 priv struct LayerArrival {
     pub x: u64 = 40u64
@@ -50,7 +56,7 @@ priv fn can_rest_at_camp(s: State) -> bool {
 priv fn rest_is_blocked(s: State) -> bool {
     s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending
         || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending
-        || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending
+        || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s)
 }
 
 /// All persistent discovery and combat rewards use the same level threshold.
@@ -78,10 +84,10 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
         s.message = "Wait for the current chunk or world-object record to finish."
-    } else if s.enemy_check_pending || s.enemy_record_pending {
-        s.message = "Wait for the current manifestation record to finish."
+    } else if s.enemy_check_pending || s.enemy_record_pending || io_pending(s) {
+        s.message = "Wait for the current manifestation or save operation to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
         s.y = ny
@@ -121,7 +127,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -151,7 +157,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Gather => {
-            if s.edit_check_pending || s.chunk_load_pending {
+            if s.edit_check_pending || s.chunk_load_pending || io_pending(s) {
                 s.message = "Wait for the current chunk or resource record to finish."
             } else {
                 let seed = s.seed + s.layer * 997u64
@@ -190,7 +196,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Attack => {
-            if s.enemy_check_pending || s.enemy_record_pending {
+            if s.enemy_check_pending || s.enemy_record_pending || io_pending(s) {
                 s.message = "Wait for the manifestation record to finish."
             } else if s.enemy_hp > 0u64 {
                 s.enemy_hp -= 1u64
@@ -215,7 +221,9 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "No hostile presence is close enough to attack." }
         },
         .Interact => {
-            if s.npc_pending {
+            if io_pending(s) {
+                s.message = "Wait for the current save or load operation to finish."
+            } else if s.npc_pending {
                 s.message = "The conversation record is still being saved."
             } else if s.settlement_pending {
                 s.message = "The settlement visit record is still being saved."
@@ -268,7 +276,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Craft => {
-            if s.campfire_pending || s.edit_check_pending || s.chunk_load_pending {
+            if s.campfire_pending || s.edit_check_pending || s.chunk_load_pending || io_pending(s) {
                 s.message = "Wait for current world storage operations before placing a campfire."
             } else if s.wood >= 3u64 && s.stone >= 2u64 {
                 s.pending_campfire_x = s.x
@@ -561,7 +569,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_settlement_key = ""
         },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -581,14 +589,16 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.layer)
             w.u64(s.essence)
             w.u64(s.world_ticks)
+            s.save_pending = true
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
             s.message = "Saving expedition to this browser..."
             }
         },
         .Load => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for the current world record to finish before loading a save."
             } else {
+                s.load_pending = true
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
                 s.message = "Loading saved expedition..."
             }
@@ -683,7 +693,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = "Resource history could not be checked. Storage may be unavailable."
         },
         .DepositAll => {
-            if !s.container_open || s.container_pending || s.campfire_pending || s.wood+s.stone+s.food==0u64 {
+            if !s.container_open || s.container_pending || s.campfire_pending || io_pending(s) || s.wood+s.stone+s.food==0u64 {
                 s.message = "Open a storehouse and carry resources before depositing."
             } else {
                 s.player_pending_wood = 0u64
@@ -703,7 +713,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .WithdrawAll => {
-            if !s.container_open || s.container_pending || s.campfire_pending || s.container_wood+s.container_stone+s.container_food==0u64 {
+            if !s.container_open || s.container_pending || s.campfire_pending || io_pending(s) || s.container_wood+s.container_stone+s.container_food==0u64 {
                 s.message = "Open a storehouse with stored resources before withdrawing."
             } else {
                 s.player_pending_wood = s.wood+s.container_wood
@@ -793,10 +803,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_campfire_y = 0u64
         },
         .SaveResult(ok) => {
+            s.save_pending = false
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
         },
-        .LoadMissing => { s.message = "No saved expedition was found on this device." },
+        .LoadMissing => {
+            s.load_pending = false
+            s.message = "No saved expedition was found on this device."
+        },
         .Loaded(raw_data) => {
+            s.load_pending = false
             s.container_open = false
             s.container_key = ""
             let data = sanitize_save(raw_data)
