@@ -145,11 +145,11 @@ priv fn chunk_terrain_generate(cx: u64, cy: u64, seed: u64, layer: u64) -> Chunk
     let terrain = ChunkTerrain {}
     for slot in 0u64..256u64 {
         let kind = chunk_tile_at(cx,cy,slot,seed,layer)
-        if kind == 0u64 { terrain.water = chunk_mask_add_slot(terrain.water,slot) }
-        else if kind == 1u64 { terrain.ground = chunk_mask_add_slot(terrain.ground,slot) }
-        else if kind == 2u64 { terrain.forest = chunk_mask_add_slot(terrain.forest,slot) }
-        else if kind == 3u64 { terrain.stone = chunk_mask_add_slot(terrain.stone,slot) }
-        else { terrain.echo = chunk_mask_add_slot(terrain.echo,slot) }
+        if kind == 0u64 { terrain.water = chunk_mask_add_slot(mut terrain.water,slot) }
+        else if kind == 1u64 { terrain.ground = chunk_mask_add_slot(mut terrain.ground,slot) }
+        else if kind == 2u64 { terrain.forest = chunk_mask_add_slot(mut terrain.forest,slot) }
+        else if kind == 3u64 { terrain.stone = chunk_mask_add_slot(mut terrain.stone,slot) }
+        else { terrain.echo = chunk_mask_add_slot(mut terrain.echo,slot) }
     }
     terrain
 }
@@ -198,7 +198,7 @@ priv fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
         let parts = keys[i].split(":")
         if parts.len() == 7u64 && parts[5] == "campfire" {
             let slot = std.text.parse_u64(parts[6]) ?? 256u64
-            mask = chunk_mask_add_slot(mask,slot)
+            mask = chunk_mask_add_slot(mut mask,slot)
         }
     }
     mask
