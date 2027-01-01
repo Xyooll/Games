@@ -29,13 +29,17 @@ The first engineering gate is to compile the Blood island and verify the zero-im
 1. Install Blood using the official instructions: https://github.com/anomalyco/blood
 2. Confirm the compiler reports version `0.0.29`.
 3. From this directory, resolve the pinned web dependency with `blood pkg lock`.
-4. Build the island:
+4. Build the Blood island and static browser site:
    ```sh
    blood build game.bw_call -o target/game.wasm --emit cdylib --target wasm32-unknown-unknown --opt z
+   blood run site.main target/site
    ```
-5. Integrate the compiled island with the matching blood-web runtime and serve the generated browser assets.
+5. Serve the generated `target/site` directory with any static HTTP server. For a quick local check:
+   ```sh
+   python -m http.server 8000 --directory target/site
+   ```
 
-The exact site-build wrapper will be added after the first compiler/runtime smoke test confirms the APIs and emitted artifact for this pinned toolchain.
+The site builder emits the matching blood-web runtime and content-hashed assets. The compiler, package resolution, WASM link and browser boot still need to be exercised on a machine with Blood installed.
 
 ## Controls
 
