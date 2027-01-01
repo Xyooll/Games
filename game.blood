@@ -767,6 +767,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
                 s.chunk_cache_loaded = false
+                s.chunk_window_loaded = false
                 s.chunk_edit_mask_a = 0u64
                 s.chunk_edit_mask_b = 0u64
                 s.chunk_edit_mask_c = 0u64
@@ -992,7 +993,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.enemy_hp = 0u64
             s.chunk_load_pending = false
             s.chunk_cache_loaded = false
-            s.chunk_window_loaded = false
             s.chunk_window_loaded = false
             s.chunk_edit_mask_a = 0u64
             s.chunk_edit_mask_b = 0u64
