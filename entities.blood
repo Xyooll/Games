@@ -246,6 +246,12 @@ priv fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
     else { "Frost wanderer" }
 }
 
+/// Persisted conversation progress is a bounded familiarity track, not an
+/// assumed affection, loyalty, or faction score. Existing 0..3 records remain valid.
+priv fn npc_next_relationship_stage(stage: u64) -> u64 {
+    if stage >= 3u64 { 3u64 } else { stage + 1u64 }
+}
+
 priv fn npc_dialogue(stage: u64, title: str, layer: u64) -> str {
     if stage==1u64 { "${title}: The paths remember those who travel them." }
     else if stage==2u64 { "${title}: The Fracture left traces beyond the visible world." }
