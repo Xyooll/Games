@@ -67,8 +67,8 @@ priv fn award_experience(mut s: State, amount: u64) {
 }
 
 priv fn enemy_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
-    walkable(terrain_at(x, y, seed + layer * 997u64))
-        && (x * 43u64 + y * 71u64 + seed * 17u64 + layer * 29u64) % 53u64 == 0u64
+    (x * 43u64 + y * 71u64 + seed * 17u64 + layer * 29u64) % 53u64 == 0u64
+        && walkable(terrain_at(x, y, seed + layer * 997u64))
 }
 
 priv fn step(mut s: State, dx: i64, dy: i64) {
