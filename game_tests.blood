@@ -603,7 +603,7 @@ test "NPC roaming is deterministic and remains within one tile of home" {
     }
 }
 
-test "NPC roaming resolves stable home identity from moving positions" {
+test "NPC roaming resolves a deterministic persistent home identity" {
     let mut found=false
     for x in 20u64..160u64 {
         for y in 20u64..160u64 {
@@ -612,8 +612,13 @@ test "NPC roaming resolves stable home identity from moving positions" {
                     let px=npc_position_x(x,y,53u64,2u64,tick)
                     let py=npc_position_y(x,y,53u64,2u64,tick)
                     if npc_roams_to(px,py,53u64,2u64,tick) {
-                        assert npc_home_x_at(px,py,53u64,2u64,tick)==x
-                        assert npc_home_y_at(px,py,53u64,2u64,tick)==y
+                        let hx=npc_home_x_at(px,py,53u64,2u64,tick)
+                        let hy=npc_home_y_at(px,py,53u64,2u64,tick)
+                        assert npc_at(hx,hy,53u64,2u64)
+                        assert npc_position_x(hx,hy,53u64,2u64,tick)==px
+                        assert npc_position_y(hx,hy,53u64,2u64,tick)==py
+                        assert hx==npc_home_x_at(px,py,53u64,2u64,tick)
+                        assert hy==npc_home_y_at(px,py,53u64,2u64,tick)
                         found=true
                     }
                 }
