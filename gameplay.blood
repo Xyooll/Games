@@ -45,6 +45,14 @@ priv fn can_rest_at_camp(s: State) -> bool {
     chunk_window_has_campfire(s, s.x, s.y)
 }
 
+/// Prevent time advancement while an operation that may change world state
+/// or persistence is unresolved.
+priv fn rest_is_blocked(s: State) -> bool {
+    s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending
+        || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending
+        || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending
+}
+
 priv fn enemy_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
     walkable(terrain_at(x, y, seed + layer * 997u64))
         && (x * 43u64 + y * 71u64 + seed * 17u64 + layer * 29u64) % 53u64 == 0u64
@@ -261,9 +269,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "A field camp requires 3 wood and 2 stone." }
         },
         .Rest => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending
-                || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending
-                || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+            if rest_is_blocked(s) {
                 s.message = "Wait for current world and storage operations before resting."
             } else if can_rest_at_camp(s) {
                 s.health = s.max_health
