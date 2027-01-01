@@ -150,6 +150,8 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.day = 1u64
             s.world_ticks = 0u64
             s.layer = 0u64
+            s.wildlife_seen = false
+            s.wildlife_species = 0u64
             s.enemy_hp = 0u64
             s.chunk_window_loaded = false
             s.message = "A new world unfolds."
@@ -233,9 +235,10 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 if s.wildlife_pending || s.enemy_check_pending || s.enemy_record_pending || s.container_pending {
                     s.message = "Wait for the current encounter record to finish."
                 } else {
-                    s.pending_wildlife_key = wildlife_record_key(s.seed,s.layer,
-                        wildlife_home_x_at(s.x,s.y,s.seed,s.layer,s.world_ticks),
-                        wildlife_home_y_at(s.x,s.y,s.seed,s.layer,s.world_ticks))
+                    let home_x = wildlife_home_x_at(s.x,s.y,s.seed,s.layer,s.world_ticks)
+                    let home_y = wildlife_home_y_at(s.x,s.y,s.seed,s.layer,s.world_ticks)
+                    s.pending_wildlife_key = wildlife_record_key(s.seed,s.layer,home_x,home_y)
+                    s.pending_wildlife_species = wildlife_species_at(home_x,home_y,s.seed,s.layer)
                     s.wildlife_pending = true
                     cmds.idb_get("wildlife-check","the-first-expanse",s.pending_wildlife_key)
                     s.message = "Quietly observing the local wildlife..."
@@ -327,6 +330,8 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.chunk_window_loaded = false
                     s.world_edits = 0u64
                     s.enemy_hp = 0u64
+                    s.wildlife_seen = false
+                    s.wildlife_species = 0u64
                     s.message = "The principles realign. You cross into another layer."
                     request_chunk_edits(mut s, mut cmds)
                 } else {
@@ -503,10 +508,12 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.wildlife_pending = false
             if found {
                 s.wildlife_seen = true
-                s.message = "You recognize this creature; its field observation is already recorded."
+                s.wildlife_species = s.pending_wildlife_species
+                s.message = "You recognize the ${wildlife_name(s.wildlife_species)}; its field observation is already recorded."
+                s.pending_wildlife_key = ""
             } else {
                 let value = web.WireOut.new()
-                value.u64(wildlife_species_at(s.x,s.y,s.seed,s.layer))
+                value.u64(s.pending_wildlife_species)
                 cmds.idb_put("wildlife-record","the-first-expanse",s.pending_wildlife_key,value.into_vec())
                 s.wildlife_pending = true
                 s.message = "Recording a new wildlife observation..."
@@ -514,17 +521,21 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .WildlifeCheckFailed => {
             s.wildlife_pending = false
+            s.pending_wildlife_key = ""
+            s.pending_wildlife_species = 0u64
             s.message = "The wildlife record could not be checked; no observation was recorded."
         },
         .WildlifeRecordResult(ok) => {
             s.wildlife_pending = false
             if ok {
                 s.wildlife_seen = true
-                s.message = "New field observation: ${wildlife_name(wildlife_species_at(s.x,s.y,s.seed,s.layer))}."
+                s.wildlife_species = s.pending_wildlife_species
+                s.message = "New field observation: ${wildlife_name(s.wildlife_species)}."
             } else {
                 s.message = "The observation could not be saved."
             }
             s.pending_wildlife_key = ""
+            s.pending_wildlife_species = 0u64
         },
         .NpcCheckResult(stage) => {
             s.npc_pending_stage = if stage >= 3u64 { 3u64 } else { stage+1u64 }
@@ -836,6 +847,8 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.layer = data.layer
             s.world_edits = 0u64
             s.essence = data.essence
+            s.wildlife_seen = false
+            s.wildlife_species = 0u64
             s.echo_check_pending = false
             s.enemy_hp = 0u64
             s.chunk_load_pending = false
