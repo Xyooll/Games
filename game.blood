@@ -129,6 +129,7 @@ pub struct State {
     pub pending_settlement_key: str = ""
     pub chunk_load_pending: bool = false
     pub chunk_window_loaded: bool = false
+    pub chunk_window_failed: bool = false
     pub chunk_window_pending: u64 = 0u64
     pub chunk_window_x: u64 = 0u64
     pub chunk_window_y: u64 = 0u64
