@@ -1447,9 +1447,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.xp)
             w.u64(s.level)
             w.u64(s.day)
-            w.u64(s.world_ticks)
             w.u64(s.layer)
             w.u64(s.essence)
+            w.u64(s.world_ticks)
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
             s.message = "Saving expedition to this browser..."
             }
@@ -1889,9 +1889,9 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     xp: r.u64() ?? 0u64,
                     level: r.u64() ?? 1u64,
                     day: r.u64() ?? 1u64,
-                    world_ticks: r.u64() ?? 0u64,
                     layer: r.u64() ?? 0u64,
                     essence: r.u64() ?? 0u64,
+                    world_ticks: r.u64() ?? 0u64,
                 })
             },
             _ => .LoadMissing,
