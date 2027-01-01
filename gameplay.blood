@@ -96,10 +96,12 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation or save operation to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
+        let movement_weather = weather_at(s.x,s.y,s.seed,s.day,s.layer)
+        let movement_cost = weather_movement_cost(movement_weather)
         s.x = nx
         s.y = ny
-        s.world_ticks += 1u64
-        if s.world_ticks % 24u64 == 0u64 { s.day += 1u64 }
+        s.world_ticks += movement_cost
+        s.day = 1u64 + s.world_ticks / 24u64
         s.container_open = false
         s.enemy_hp = 0u64
         if enemy_at(nx, ny, s.seed, s.layer) {
