@@ -128,7 +128,7 @@ These are implementation milestones, not claims that the complete open-world sim
 
 - Deterministic traveler home sites are derived from world seed, dimensional layer and coordinates; their archetype/title is selected from the home biome.
 - Travelers follow a compact five-position local route on species-like coordinate-derived cadence. Movement is deterministic from world tick and does not require per-frame persistence.
-- The current encounter position is resolved back to its stable home coordinate before the conversation key is read or written. Conversation progress therefore follows the traveler rather than the tile currently occupied.
+- The current encounter position is resolved back to one paired stable home coordinate before the conversation key is read or written. X and Y are selected from the same matching traveler, preventing an overlap from combining two different home identities. Conversation progress therefore follows the traveler rather than the tile currently occupied.
 - Each traveler has a home-coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
 - Conversation progress is committed before the dialogue stage is applied to game state. A failed storage write does not advance the conversation.
 - This is a persistent encounter/dialogue and local-movement foundation, not yet a complete NPC simulation. Schedules, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
