@@ -192,6 +192,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => step(mut s, 1i64, 0i64),
         .West => step(mut s, -1i64, 0i64),
         .NewWorld => {
+            if s.echo_check_pending {
+                s.message = "Wait for the current Echo record to finish before changing worlds."
+            } else {
             s.seed += 1u64
             s.x = 40u64
             s.y = 40u64
@@ -210,6 +213,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.layer = 0u64
             s.enemy_hp = 0u64
             s.message = "A new world unfolds."
+            }
         },
         .Gather => {
             let seed = s.seed + s.layer * 997u64
@@ -318,8 +322,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = "Saving expedition to this browser..."
         },
         .Load => {
-            cmds.idb_get("load", "the-first-expanse", "slot-1")
-            s.message = "Loading saved expedition..."
+            if s.echo_check_pending {
+                s.message = "Wait for the current Echo record to finish before loading a save."
+            } else {
+                cmds.idb_get("load", "the-first-expanse", "slot-1")
+                s.message = "Loading saved expedition..."
+            }
         },
         .EchoCheckResult(found) => {
             if found {
