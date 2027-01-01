@@ -36,10 +36,18 @@ priv fn wildlife_is_active(kind: u64, hour: u64) -> bool {
     }
 }
 
+/// Wildlife shelters during severe storms. Activity is derived from the saved
+/// world tick and local weather, so no extra per-animal save record is needed.
+priv fn wildlife_travel_active(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let species = wildlife_species_at(home_x,home_y,seed,layer)
+    let day = 1u64 + tick / 24u64
+    wildlife_is_active(species,tick) && weather_at(home_x,home_y,seed,day,layer) != 4u64
+}
+
 /// Each deterministic home site follows a compact five-position grazing loop.
 priv fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let species = wildlife_species_at(home_x,home_y,seed,layer)
-    let phase = if wildlife_is_active(species,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
+    let phase = if wildlife_travel_active(home_x,home_y,seed,layer,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
     let candidate = if phase==2u64 { if home_x<4095u64 { home_x+1u64 } else { home_x } }
         else if phase==4u64 { if home_x>6u64 { home_x-1u64 } else { home_x } }
         else { home_x }
@@ -127,7 +135,9 @@ priv fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick:
 }
 
 priv fn wildlife_activity_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
-    wildlife_is_active(wildlife_species_roaming_at(x,y,seed,layer,tick),tick)
+    let home_x = wildlife_home_x_at(x,y,seed,layer,tick)
+    let home_y = wildlife_home_y_at(x,y,seed,layer,tick)
+    wildlife_travel_active(home_x,home_y,seed,layer,tick)
 }
 
 priv fn wildlife_name(kind: u64) -> str {
@@ -159,12 +169,20 @@ priv fn npc_schedule_active(biome: u64, hour: u64) -> bool {
     else { h >= 8u64 && h < 17u64 }
 }
 
+/// Travelers shelter at their home site during severe storms. The state is
+/// deterministic from the world clock and local weather.
+priv fn npc_travel_active(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let biome = biome_at(home_x,home_y,seed+layer*997u64)
+    let day = 1u64 + tick / 24u64
+    npc_schedule_active(biome,tick) && weather_at(home_x,home_y,seed,day,layer) != 4u64
+}
+
 /// Travelers follow a deterministic five-position local route. Their home
 /// coordinate remains the persistent identity regardless of their current tile.
 priv fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
     let biome = biome_at(home_x,home_y,seed+layer*997u64)
-    let phase = if npc_schedule_active(biome,tick) { (tick/cadence)%5u64 } else { 0u64 }
+    let phase = if npc_travel_active(home_x,home_y,seed,layer,tick) { (tick/cadence)%5u64 } else { 0u64 }
     let candidate = if phase==2u64 { home_x+1u64 }
         else if phase==4u64 { home_x-1u64 }
         else { home_x }
@@ -233,7 +251,7 @@ priv fn npc_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
 priv fn npc_active_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
     let hx = npc_home_x_at(x,y,seed,layer,tick)
     let hy = npc_home_y_at(x,y,seed,layer,tick)
-    npc_schedule_active(biome_at(hx,hy,seed+layer*997u64),tick)
+    npc_travel_active(hx,hy,seed,layer,tick)
 }
 
 priv fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
