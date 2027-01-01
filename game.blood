@@ -236,6 +236,6 @@ pub enum Msg {
     SettlementRecordResult(bool)
 }
 
-/// World coordinates are addressed through deterministic 16×16 chunks.
-/// Chunk addressing is independent of rendering and can be used by streaming,
-/// persistence and simulation systems.
+// World coordinates are addressed through deterministic 16×16 chunks.
+// Chunk addressing is independent of rendering and can be used by streaming,
+// persistence and simulation systems.
