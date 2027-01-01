@@ -92,6 +92,26 @@ pub fn chunk_seed(x: u64, y: u64, seed: u64) -> u64 {
     seed * 1000003u64 + cx * 9176u64 + cy * 6113u64 + cx * cy * 131u64
 }
 
+/// Keep persisted coordinates inside the playable world. This also makes
+/// neighbor sampling safe for older, truncated or manually altered saves.
+pub fn clamp_world_coordinate(value: u64) -> u64 {
+    if value < 6u64 { 6u64 }
+    else if value > 4095u64 { 4095u64 }
+    else { value }
+}
+
+/// Normalize untrusted save data before it reaches movement or terrain code.
+pub fn sanitize_save(mut data: SaveData) -> SaveData {
+    data.x = clamp_world_coordinate(data.x)
+    data.y = clamp_world_coordinate(data.y)
+    if data.max_health == 0u64 { data.max_health = 10u64 }
+    if data.health == 0u64 { data.health = 1u64 }
+    if data.health > data.max_health { data.health = data.max_health }
+    if data.level == 0u64 { data.level = 1u64 }
+    data.layer = data.layer % 5u64
+    data
+}
+
 pub fn region_at(x: u64, y: u64, seed: u64) -> u64 {
     let rx = x / 32u64
     let ry = y / 32u64
@@ -298,7 +318,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
         },
         .LoadMissing => { s.message = "No saved expedition was found on this device." },
-        .Loaded(data) => {
+        .Loaded(raw_data) => {
+            let data = sanitize_save(raw_data)
             s.x = data.x
             s.y = data.y
             s.seed = data.seed
