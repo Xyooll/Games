@@ -19,6 +19,7 @@ pub struct State {
     pub edit_check_pending: bool = false
     pub pending_edit_key: str = ""
     pub pending_resource: u64 = 0u64
+    pub world_edits: u64 = 0u64
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -76,6 +77,8 @@ pub enum Msg {
     EditCheckResult(bool)
     EditRecordResult(bool)
     EditCheckFailed
+    EditKeysLoaded(u64)
+    EditKeysFailed
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -421,7 +424,22 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 s.message = "The principles realign. You cross into another layer."
             } else { s.message = "Discover three Echo traces before crossing layers." }
         },
-        .Journal => { s.journal_open = !s.journal_open },
+        .Journal => {
+            s.journal_open = !s.journal_open
+            if s.journal_open {
+                let prefix = "${s.seed}:${s.layer}:edit:"
+                cmds.idb_keys("edit-list", "the-first-expanse", prefix,
+                    web.IdbKeysOptions { store: "kv", limit: 4096u32 })
+                s.message = "Checking recorded changes in this world layer..."
+            }
+        },
+        .EditKeysLoaded(count) => {
+            s.world_edits = count
+            s.message = "The field journal has synchronized with local world history."
+        },
+        .EditKeysFailed => {
+            s.message = "World history could not be enumerated. Existing records remain intact."
+        },
         .Save => {
             if s.echo_check_pending || s.edit_check_pending {
                 s.message = "Wait for the current world record to finish before saving."
@@ -601,6 +619,12 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .EditRecordResult(false),
         }
     }
+    sub.idb("edit-list") { move result =>
+        match result {
+            .Ok(.Keys(keys)) => .EditKeysLoaded(keys.len()),
+            _ => .EditKeysFailed,
+        }
+    }
     sub.idb("save") { move result =>
         match result {
             .Ok(.Ok) => .SaveResult(true),
@@ -674,6 +698,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                 v.cls_text("div", "status-heading", "FIELD JOURNAL")
                 v.cls_text("p", "status-line", "Confirmed: The Unbounded preceded the First Differentiation.")
                 v.cls_text("p", "status-line", "Confirmed: Five principles and five dimensional layers are recorded.")
+                v.cls_text("p", "status-line", "Recorded changes in this world layer: ${s.world_edits}")
                 v.cls_text("p", "status-line", "Theory: The Fracture disturbed the relationships among the layers.")
                 v.cls_text("p", "hint", "Unresolved: The cause of the Fracture and the player's origin.")
             }
