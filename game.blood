@@ -2,10 +2,10 @@
 /// Game state and deterministic terrain rules live in Blood.
 namespace game
 
-@derive(Eq, Show, Default, web.Wire)
+@derive(Copy, Eq, Show, Default, web.Wire)
 pub struct Props {}
 
-@derive(Eq, Show, Default, web.Wire)
+@derive(Copy, Eq, Show, Default, web.Wire)
 pub struct State {
     pub x: u64 = 40u64
     pub y: u64 = 40u64
