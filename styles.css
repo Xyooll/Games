@@ -66,3 +66,10 @@ button:focus-visible, [role="button"]:focus-visible {
         border-color: #b8ceca;
     }
 }
+
+/* Distinct, high-contrast map markers for interactive world entities. */
+.tile.container { background: #344653; color: #f1d99a; }
+.tile.settlement { background: #48412e; color: #f0d79a; }
+.tile.npc { background: #35434f; color: #d7e4f0; }
+.tile.wildlife { background: #234638; color: #b9e5b1; }
+.tile.campfire { background: #4a3022; color: #ffc17a; text-shadow: 0 0 8px #ff9c4a; }
