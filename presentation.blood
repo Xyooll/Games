@@ -33,6 +33,12 @@ priv fn tile_symbol(kind: u64) -> str {
     else { "✧" }
 }
 
+/// The journal records only what the player has directly documented.
+priv fn journal_discovery_status(echoes_found: u64) -> str {
+    if echoes_found == 0u64 { "Confirmed: No Echo traces have been documented yet." }
+    else { "Confirmed: You have documented ${echoes_found} Echo traces." }
+}
+
 priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("ArrowUp", .North)
     sub.shortcut("w", .North)
@@ -280,11 +286,10 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
         if s.journal_open {
             v.cls("section", "journal-panel") { v =>
                 v.cls_text("div", "status-heading", "FIELD JOURNAL")
-                v.cls_text("p", "status-line", "Confirmed: The Unbounded preceded the First Differentiation.")
-                v.cls_text("p", "status-line", "Confirmed: Five principles and five dimensional layers are recorded.")
+                v.cls_text("p", "status-line", journal_discovery_status(s.echoes_found))
                 v.cls_text("p", "status-line", "Recorded changes in this world layer: ${s.world_edits}")
-                v.cls_text("p", "status-line", "Theory: The Fracture disturbed the relationships among the layers.")
-                v.cls_text("p", "hint", "Unresolved: The cause of the Fracture and the player's origin.")
+                v.cls_text("p", "status-line", "Theory: The Echo traces may preserve impressions from before the Fracture.")
+                v.cls_text("p", "hint", "Unresolved: The cause of the Fracture, the history of the five layers, and the player's origin.")
             }
         }
         v.cls("section", "controls") { v =>
