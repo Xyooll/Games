@@ -622,3 +622,16 @@ test "NPC roaming resolves stable home identity from moving positions" {
     }
     assert found
 }
+
+
+test "world clock resolves five deterministic day phases" {
+    assert world_time_name(0u64) == "Dawn"
+    assert world_time_name(3u64) == "Dawn"
+    assert world_time_name(4u64) == "Morning"
+    assert world_time_name(8u64) == "Day"
+    assert world_time_name(15u64) == "Day"
+    assert world_time_name(16u64) == "Dusk"
+    assert world_time_name(20u64) == "Night"
+    assert world_time_name(23u64) == "Night"
+    assert world_time_name(24u64) == "Dawn"
+}
