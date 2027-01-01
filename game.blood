@@ -2,6 +2,9 @@
 /// Game state and deterministic terrain rules live in Blood.
 namespace game
 
+// ============================================================================
+// DATA CONTRACTS — state, saves, messages, and chunk snapshot types
+// ============================================================================
 @derive(Copy, Eq, Show, Default, web.Wire)
 pub struct Props {}
 
@@ -231,6 +234,9 @@ pub enum Msg {
 /// World coordinates are addressed through deterministic 16×16 chunks.
 /// Chunk addressing is independent of rendering and can be used by streaming,
 /// persistence and simulation systems.
+// ============================================================================
+// CHUNK COORDINATES, IDENTITIES, MASKS, AND ACTIVE-WINDOW CACHE
+// ============================================================================
 pub fn chunk_x(x: u64) -> u64 { x / 16u64 }
 
 pub fn chunk_y(y: u64) -> u64 { y / 16u64 }
@@ -656,6 +662,9 @@ pub fn chunk_window_terrain(s: State, x: u64, y: u64) -> u64 {
     } else { terrain_at(x,y,s.seed+s.layer*997u64) }
 }
 
+// ============================================================================
+// ENTITY FIXTURES — hostiles, wildlife, travelers, and settlements
+// ============================================================================
 pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:enemy:${x}:${y}"
 }
@@ -891,6 +900,9 @@ pub fn sanitize_save(mut data: SaveData) -> SaveData {
 }
 
 /// Quintic-free smooth interpolation over a 0..64 lattice interval.
+// ============================================================================
+// DETERMINISTIC WORLD GENERATION — fields, regions, biomes, and terrain
+// ============================================================================
 priv fn smooth_step(t: u64) -> u64 {
     t * t * (192u64 - 2u64 * t) / 4096u64
 }
@@ -984,6 +996,9 @@ pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
 }
 /// Deterministic local weather state. Values: 0 clear, 1 wind, 2 fog, 3 rain, 4 storm.
 /// Weather changes with world seed, location, day and dimensional layer.
+// ============================================================================
+// WORLD ENVIRONMENT — weather and movement-driven day phases
+// ============================================================================
 pub fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
     let moisture = moisture_at(x, y, seed)
     let temperature = temperature_at(x, y, seed)
@@ -1034,6 +1049,9 @@ pub fn weather_enemy_bonus(kind: u64) -> u64 {
     if kind == 2u64 || kind == 4u64 { 1u64 } else { 0u64 }
 }
 
+// ============================================================================
+// GAMEPLAY ORCHESTRATION — movement, actions, persistence, and state updates
+// ============================================================================
 priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
@@ -1079,6 +1097,9 @@ priv fn check_enemy(mut s: State, mut cmds: web.Cmds<Msg>) {
     }
 }
 
+// ============================================================================
+// BROWSER LIFECYCLE — initialization, subscriptions, app, and WASM boundary
+// ============================================================================
 pub fn init(move _p: Props) -> State {
     State { x: 40u64, y: 40u64, seed: 1u64, echoes_found: 0u64 }
 }
@@ -1780,6 +1801,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     }
 }
 
+// ============================================================================
+// PRESENTATION — tile styling, symbols, HUD, and rendered views
+// ============================================================================
 priv fn tile_class(kind: u64) -> str {
     if kind == 0u64 { "tile water" }
     else if kind == 1u64 { "tile grass" }
