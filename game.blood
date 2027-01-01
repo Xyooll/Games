@@ -294,6 +294,12 @@ pub fn weather_name(kind: u64) -> str {
     else { "STORM" }
 }
 
+/// Fog and storms strengthen hostile manifestations. Other weather has no
+/// direct combat modifier in this development slice.
+pub fn weather_enemy_bonus(kind: u64) -> u64 {
+    if kind == 2u64 || kind == 4u64 { 1u64 } else { 0u64 }
+}
+
 priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
@@ -314,7 +320,10 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
         s.x = nx
         s.y = ny
         if enemy_at(nx, ny, s.seed, s.layer) {
-            if s.enemy_hp == 0u64 { s.enemy_hp = 3u64 + s.layer }
+            if s.enemy_hp == 0u64 {
+                let weather = weather_at(nx, ny, s.seed, s.day, s.layer)
+                s.enemy_hp = 3u64 + s.layer + weather_enemy_bonus(weather)
+            }
             s.message = "A hostile presence emerges."
         } else {
             s.enemy_hp = 0u64
