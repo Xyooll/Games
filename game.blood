@@ -15,6 +15,7 @@ pub struct State {
     pub max_health: u64 = 10u64
     pub essence: u64 = 0u64
     pub echo_check_pending: bool = false
+    pub pending_echo_key: str = ""
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -67,6 +68,8 @@ pub enum Msg {
     LoadMissing
     Loaded(SaveData)
     EchoCheckResult(bool)
+    EchoRecordResult(bool)
+    EchoCheckFailed
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -255,6 +258,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
                 if !s.echo_check_pending {
                     let key = echo_record_key(s.seed, s.layer, s.x, s.y)
+                    s.pending_echo_key = key
                     cmds.idb_get("echo-check", "the-first-expanse", key)
                     s.echo_check_pending = true
                     s.message = "Examining the Echo..."
@@ -318,19 +322,33 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = "Loading saved expedition..."
         },
         .EchoCheckResult(found) => {
-            s.echo_check_pending = false
             if found {
+                s.echo_check_pending = false
+                s.pending_echo_key = ""
                 s.message = "This Echo has already been recorded."
             } else {
-                let key = echo_record_key(s.seed, s.layer, s.x, s.y)
                 let w = web.WireOut.new()
                 w.u64(1u64)
-                cmds.idb_put("echo-record", "the-first-expanse", key, w.into_vec())
+                cmds.idb_put("echo-record", "the-first-expanse", s.pending_echo_key, w.into_vec())
+                s.message = "Recording the Echo..."
+            }
+        },
+        .EchoRecordResult(ok) => {
+            s.echo_check_pending = false
+            s.pending_echo_key = ""
+            if ok {
                 s.echoes_found += 1u64
                 s.essence += 1u64
                 s.xp += 5u64
                 s.message = "An Echo enters your journal: memory persists."
+            } else {
+                s.message = "The Echo could not be saved. Try again."
             }
+        },
+        .EchoCheckFailed => {
+            s.echo_check_pending = false
+            s.pending_echo_key = ""
+            s.message = "The Echo record could not be checked. Storage may be unavailable."
         },
         .SaveResult(ok) => {
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
@@ -393,7 +411,13 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
         match result {
             .Ok(.Value(.Some(_))) => .EchoCheckResult(true),
             .Ok(.Value(.None)) => .EchoCheckResult(false),
-            _ => .EchoCheckResult(true),
+            _ => .EchoCheckFailed,
+        }
+    }
+    sub.idb("echo-record") { move result =>
+        match result {
+            .Ok(.Ok) => .EchoRecordResult(true),
+            _ => .EchoRecordResult(false),
         }
     }
     sub.idb("save") { move result =>
