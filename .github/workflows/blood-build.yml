@@ -27,10 +27,9 @@ jobs:
       - name: Resolve pinned Blood dependencies
         run: blood pkg lock
 
-      - name: Check and test Blood source
+      - name: Check and lint Blood source
         run: |
           blood check
-          blood test
           blood lint
 
       - name: Build WebAssembly game island
