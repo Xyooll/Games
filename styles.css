@@ -40,3 +40,29 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .world-grid.weather-fog .tile:not(.player) { opacity: .82; }
 .world-grid.weather-rain { background-image: repeating-linear-gradient(115deg, transparent 0 14px, #a7d5e522 15px 16px); }
 .world-grid.weather-storm { background-image: repeating-linear-gradient(115deg, transparent 0 10px, #c2b4f033 11px 12px); }
+
+
+/* Keyboard focus, reduced motion, and high-contrast preferences. */
+button:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid #f0d58d;
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+@media (prefers-contrast: more) {
+    .world-panel, .status-panel, .controls, .journal-panel {
+        border-color: #a7c0bd;
+    }
+    .hint, .legend, .footer {
+        color: #b8ceca;
+    }
+    .action-button, .move-button, .world-button {
+        border-color: #b8ceca;
+    }
+}
