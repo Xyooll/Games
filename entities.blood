@@ -1,10 +1,10 @@
 /// Persistent entity identities, deterministic fixtures, movement, and save normalization.
-namesrace game
+namespace game
 
 // ============================================================================
 // ENTITY FIXTURES — hostiles, wildlife, travelers, and settlements
 // ============================================================================
-rriv fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+priv fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:enemy:${x}:${y}"
 }
 
