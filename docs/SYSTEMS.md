@@ -20,7 +20,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
 | Storehouses | Deterministic walkable sites; persistent wood/stone/food inventory; transactional deposit/withdraw |
 | Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, persistent observations keyed by resolved home coordinate, and species-specific daily activity windows (day-active grazers/hares, dawn/dusk striders, nocturnal foxes) reflected in tile presentation. Legacy observations stored under encounter-coordinate keys remain in existing browser saves; new observations use stable identity. |
-| Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue, and biome-specific daily schedules that govern movement and visible resting states |
+| Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue, and provisional biome-specific daily schedules that govern movement and visible resting states |
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
 | Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier |
