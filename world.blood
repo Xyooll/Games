@@ -100,5 +100,5 @@ priv fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
     else if biome == 4u64 && local < 8u64 { 3u64 }
     else { 1u64 }
 }
-/// Deterministic local weather state. Values: 0 clear, 1 wind, 2 fog, 3 rain, 4 storm.
-/// Weather changes with world seed, location, day and dimensional layer.
+// Deterministic local weather state. Values: 0 clear, 1 wind, 2 fog, 3 rain, 4 storm.
+// Weather changes with world seed, location, day and dimensional layer.
