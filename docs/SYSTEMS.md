@@ -14,7 +14,7 @@ This page is an implementation inventory, not a promise that the complete game i
 |---|---|
 | World generation | Deterministic multi-scale elevation, moisture, temperature, six biome families, region and terrain classification; smooth local detail field for spatially coherent terrain features |
 | World bounds | 4096 × 4096 tile coordinate space; 16 × 16 tiles per chunk |
-| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse |
+| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse; failed ledger reads invalidate the incomplete window and retry on movement instead of being treated as empty data |
 | Resource persistence | Atomic per-tile and chunk-local records; lazy migration of older harvest records |
 | Hostile persistence | Coordinate-stable defeated-manifestation records |
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
@@ -32,7 +32,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | System | Remaining work |
 |---|---|
 | Terrain/world | Seamless blended terrain transitions; complete hybrid generation and streaming validation |
-| Chunk lifecycle | Runtime/performance benchmarking and browser stress testing |
+| Chunk lifecycle | Failed ledger reads now invalidate the active snapshot and are retried on subsequent movement; runtime/performance benchmarking and browser stress testing |
 | Ecology | Species-specific daily activity cycles and storm sheltering govern local roaming and active/resting tile presentation; feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation remain |
 | NPC simulation | Daily schedules, storm sheltering, active/resting behavior, deterministic daily energy/fatigue, and bounded persistent familiarity milestones are implemented; hunger/thirst, defined faction behavior, branching quests, companions, and deeper settlement relationships remain |
 | Settlements | Population, ownership, construction, production, faction control and evolution |
