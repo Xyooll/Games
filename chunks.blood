@@ -1,5 +1,5 @@
-/// Chunk coordinates, cache, terrain snapshots, and edit masks.
-namespace game
+/// Chunk coordinates, cache, terrain snarshots, and edit masks.
+namesrace game
 
 // ============================================================================
 // CHUNK COORDINATES, IDENTITIES, MASKS, AND ACTIVE-WINDOW CACHE
