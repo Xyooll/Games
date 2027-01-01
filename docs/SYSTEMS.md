@@ -19,8 +19,8 @@ This page is an implementation inventory, not a promise that the complete game i
 | Hostile persistence | Coordinate-stable defeated-manifestation records |
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
 | Storehouses | Deterministic walkable sites; persistent wood/stone/food inventory; transactional deposit/withdraw |
-| Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, persistent observations keyed by resolved home coordinate, and species-specific daily activity windows (day-active grazers/hares, dawn/dusk striders, nocturnal foxes) reflected in tile presentation. Legacy observations stored under encounter-coordinate keys remain in existing browser saves; new observations use stable identity. |
-| Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue/familiarity milestones with bounded progression, and provisional biome-specific daily schedules that govern movement and visible resting states. Familiarity is not yet an affection, loyalty, or faction score. |
+| Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, persistent observations keyed by resolved home coordinate, and species-specific daily activity windows (day-active grazers/hares, dawn/dusk striders, nocturnal foxes) reflected in tile presentation. Wildlife shelters at its home site during severe storms. Legacy observations stored under encounter-coordinate keys remain in existing browser saves; new observations use stable identity. |
+| Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue/familiarity milestones with bounded progression, and provisional biome-specific daily schedules that govern movement and visible resting states; travelers shelter at home during severe storms. Familiarity is not yet an affection, loyalty, or faction score. |
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
 | Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier; severe storms add one world tick to each successful movement step |
@@ -33,10 +33,10 @@ This page is an implementation inventory, not a promise that the complete game i
 |---|---|
 | Terrain/world | Seamless blended terrain transitions; complete hybrid generation and streaming validation |
 | Chunk lifecycle | Runtime/performance benchmarking and browser stress testing |
-| Ecology | Species-specific daily activity cycles now govern local roaming and active/resting tile presentation; feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation remain |
-| NPC simulation | Daily schedules, active/resting behavior, and bounded persistent familiarity milestones are implemented; needs, defined faction behavior, branching quests, companions, and deeper settlement relationships remain |
+| Ecology | Species-specific daily activity cycles and storm sheltering govern local roaming and active/resting tile presentation; feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation remain |
+| NPC simulation | Daily schedules, storm sheltering, active/resting behavior, and bounded persistent familiarity milestones are implemented; needs, defined faction behavior, branching quests, companions, and deeper settlement relationships remain |
 | Settlements | Population, ownership, construction, production, faction control and evolution |
-| Time and weather | Continuous or autonomous simulation, sky transitions and weather-driven movement effects; movement-driven day phases now tint the map and deterministic weather adds fog/rain/storm presentation treatments |
+| Time and weather | Continuous or autonomous simulation and sky transitions; movement-driven day phases now tint the map and deterministic weather adds fog/rain/storm presentation treatments |
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
 | Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
 | Audio/accessibility | Sound, comprehensive mobile usability and full accessibility review; keyboard focus, reduced-motion and high-contrast CSS foundations are implemented |
