@@ -753,3 +753,15 @@ test "camp rest cannot be inferred from a global campfire count" {
     }
     assert !can_rest_at_camp(s)
 }
+
+
+// ============================================================================
+// DISCOVERY JOURNAL EVIDENCE
+// ============================================================================
+test "journal does not claim discoveries before the player finds an Echo" {
+    assert journal_discovery_status(0u64) == "Confirmed: No Echo traces have been documented yet."
+}
+
+test "journal confirmed line reports only directly documented Echo traces" {
+    assert journal_discovery_status(3u64) == "Confirmed: You have documented 3 Echo traces."
+}
