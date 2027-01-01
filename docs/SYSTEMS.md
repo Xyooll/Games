@@ -34,7 +34,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Ecology | Feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation |
 | NPC simulation | Schedules, needs, factions, branching quests, companions and settlement relationships |
 | Settlements | Population, ownership, construction, production, faction control and evolution |
-| Time and weather | Continuous or autonomous simulation, lighting, sky transitions, weather visuals and movement effects |
+| Time and weather | Continuous or autonomous simulation, sky transitions and weather-driven movement effects; movement-driven day phases now tint the map and deterministic weather adds fog/rain/storm presentation treatments |
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
 | Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
 | Audio/accessibility | Sound, accessibility review and comprehensive mobile usability |
