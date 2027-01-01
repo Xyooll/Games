@@ -1,0 +1,79 @@
+# Development Guide — The First Expanse
+
+## Branch and repository policy
+
+- Repository: `Xyooll/Games`.
+- Active development branch: `development/full-game`.
+- Keep unfinished development isolated from `main`.
+- Do not trigger GitHub Actions during ordinary development.
+- The workflow in `.github/workflows/blood-build.yml` is manual-only. Triggering it runs both the build and the GitHub Pages deployment job.
+- Do not trigger that workflow until the game is complete and the user explicitly authorizes release.
+
+## Toolchain
+
+The project pins:
+
+- Blood compiler: `0.0.30`.
+- Browser framework: `anomalyco/blood-web` at commit `6584f92cfdea503d8c436a8d6c6c21040738aab4`.
+- WebAssembly target: `wasm32-unknown-unknown`.
+
+Do not update these pins as incidental cleanup. Toolchain changes require a deliberate compatibility check.
+
+## Local build and checks
+
+From the repository root, after installing the pinned compiler and dependencies:
+
+```sh
+blood pkg lock
+blood check
+blood test
+blood lint
+mkdir -p target
+blood build game.bw_call -o target/game.wasm --emit cdylib --target wasm32-unknown-unknown --opt z
+blood run site.main -- target/site
+test -s target/site/index.html
+```
+
+Serve the generated site for a browser smoke test:
+
+```sh
+python -m http.server 8000 --directory target/site
+```
+
+The compiler was not available in the development environment during the latest source work. Consequently, authored regression tests and static source checks must not be reported as executed Blood tests or a successful compile.
+
+## Verification reporting
+
+Every development update must distinguish:
+
+- **Implemented:** source changes committed to the development branch.
+- **Static checks:** source inspection or deterministic structural checks actually performed.
+- **Tests authored:** test cases present in `game_tests.blood`.
+- **Tests executed:** only report when the pinned Blood test runner actually ran and its result was observed.
+- **Build verified:** only report when the Blood build completed successfully.
+- **Browser verified:** only report after serving and exercising the generated browser build.
+- **Released:** only report after the authorized manual workflow completed and the deployment URL was confirmed.
+
+Do not conflate these statuses.
+
+## Change discipline
+
+1. Fetch the latest branch version of every file being changed.
+2. Keep one authoritative source for each decision or contract.
+3. Update implementation documentation in the same change as behavior changes.
+4. Preserve existing save compatibility and stable persistence identities.
+5. Avoid parallel writes to the same branch ref or same file.
+6. Prefer independent analysis and preparation in parallel; serialize branch writes where required.
+7. Do not expand approved game scope through documentation cleanup.
+8. Record unresolved design decisions as open questions, not assumed mechanics.
+
+## Release gate
+
+Release is not authorized merely because a build workflow exists. Before release:
+
+- The full game scope must be implemented.
+- Blood check, test, lint, WebAssembly build and static-site generation must pass.
+- Browser runtime and mobile/desktop controls must be smoke-tested.
+- Save/load and legacy migration must be verified.
+- Known defects and incomplete systems must be documented.
+- The user must explicitly authorize the manual workflow, which also deploys GitHub Pages.
