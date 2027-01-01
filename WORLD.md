@@ -74,7 +74,7 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - The field journal can enumerate edit keys for the current world/layer using the pinned IndexedDB prefix-key API (maximum 4,096 keys per request) and display the synchronized count. This is an index/count view only; it does not yet reconstruct edited tiles into the renderer.
 - The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler. The pinned `blood-web` IndexedDB API exposes prefix key enumeration (`idb_keys`, capped at 4,096 results per request); chunk-local edit prefixes now make targeted edit-ledger retrieval possible, but the loader and renderer integration remain unfinished.
 - Resource harvesting now writes both its original per-tile identity and a chunk-local edit key in one atomic IndexedDB batch. Chunk-local keys group edits by world, layer and 16×16 chunk, allowing future chunk loads to fetch only the relevant edit ledger.
-- The renderer does not yet overlay depleted tiles when drawing the map; the chunk edit ledger is a persistence/indexing foundation, not a completed visual chunk cache.
+- The renderer does not yet overlay depleted tiles when drawing the map; the chunk edit ledger and tile sampler are persistence/generation foundations, not a completed visual chunk cache.
 - Defeated hostile manifestations now have their own persistence model. Structures, containers, NPC state, wildlife state, settlement changes and other world changes do not yet have persistence models.
 
 These are implementation milestones, not claims that the complete open-world simulation is finished.
