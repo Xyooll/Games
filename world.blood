@@ -60,6 +60,12 @@ priv fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
     (base * 3u64 + variation) / 4u64
 }
 
+/// Smooth local terrain detail, scaled to 0..100. Unlike coordinate hashing,
+/// this field changes gradually across neighboring tiles and chunk boundaries.
+priv fn terrain_detail_at(x: u64, y: u64, seed: u64) -> u64 {
+    blended_field(x,y,seed,307u64) / 10u64
+}
+
 /// Biome identity is derived from continuous elevation, moisture and
 /// temperature fields rather than assigning a biome to a coarse grid cell.
 /// 0 grassland, 1 forest, 2 highlands, 3 wetland, 4 desert, 5 tundra.
@@ -84,8 +90,7 @@ priv fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
     let elevation = elevation_at(x, y, seed)
     let moisture = moisture_at(x, y, seed)
     let biome = biome_at(x, y, seed)
-    let local = (x * 73u64 + y * 151u64 + (seed % 65521u64) * 19u64
-        + x * y * 3u64 + biome * 11u64) % 100u64
+    let local = terrain_detail_at(x,y,seed)
     let echo = (x * 19u64 + y * 29u64 + (seed % 65521u64) * 37u64) % 211u64
     if echo == 0u64 { 4u64 }
     else if elevation < 190u64 && moisture > 420u64 { 0u64 }
