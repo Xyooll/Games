@@ -86,7 +86,7 @@ priv fn tile_symbol(kind: u64) -> str {
     else { "✧" }
 }
 
-pub fn draw(s: State, mut v: web.View<Msg>) {
+pub fn draw(move s: State, mut v: web.View<Msg>) {
     v.cls("main", "game-shell") { v =>
         v.cls_text("h1", "game-title", "THE FIRST EXPANSE")
         v.cls_text("p", "game-subtitle", "A world before its history is understood.")
