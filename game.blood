@@ -399,16 +399,18 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                 v.button("south", "↓", .South, class: "move-button", label: "Move south")
                 v.button("east", "→", .East, class: "move-button", label: "Move east")
             }
-            v.button("interact", "Examine / interact", .Interact, class: "action-button")
-            v.button("gather", "Gather", .Gather, class: "action-button")
-            v.button("attack", "Attack", .Attack, class: "action-button")
-            v.button("craft", "Craft camp", .Craft, class: "action-button")
-            v.button("rest", "Rest / recover", .Rest, class: "action-button")
-            v.button("layer", "Cross layer", .SwitchLayer, class: "action-button")
-            v.button("journal", "Journal", .Journal, class: "action-button")
-            v.button("save", "Save", .Save, class: "action-button")
-            v.button("load", "Load", .Load, class: "action-button")
-            v.button("new-world", "Generate another world", .NewWorld, class: "world-button")
+            v.cls("div", "action-grid") { v =>
+                v.button("interact", "Examine / interact", .Interact, class: "action-button")
+                v.button("gather", "Gather", .Gather, class: "action-button")
+                v.button("attack", "Attack", .Attack, class: "action-button")
+                v.button("craft", "Craft camp", .Craft, class: "action-button")
+                v.button("rest", "Rest / recover", .Rest, class: "action-button")
+                v.button("layer", "Cross layer", .SwitchLayer, class: "action-button")
+                v.button("journal", "Journal", .Journal, class: "action-button")
+                v.button("save", "Save", .Save, class: "action-button")
+                v.button("load", "Load", .Load, class: "action-button")
+                v.button("new-world", "Generate another world", .NewWorld, class: "world-button")
+            }
         }
         v.cls_text("footer", "footer", "FIRST PLAYABLE SLICE · BLOOD GAME STATE · DETERMINISTIC TERRAIN")
     }
