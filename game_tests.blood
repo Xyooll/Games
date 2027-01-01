@@ -36,6 +36,40 @@ test "chunk coordinates partition the world without gaps or overlap" {
     }
 }
 
+test "save normalization prevents unsafe coordinates and invalid progression" {
+    let data = sanitize_save(SaveData {
+        x: 0u64,
+        y: 9000u64,
+        health: 50u64,
+        max_health: 0u64,
+        level: 0u64,
+        layer: 12u64,
+    })
+    assert data.x == 6u64
+    assert data.y == 4095u64
+    assert data.health == 10u64
+    assert data.max_health == 10u64
+    assert data.level == 1u64
+    assert data.layer == 2u64
+}
+
+test "valid save coordinates and progression remain unchanged" {
+    let data = sanitize_save(SaveData {
+        x: 120u64,
+        y: 240u64,
+        health: 7u64,
+        max_health: 12u64,
+        level: 4u64,
+        layer: 3u64,
+    })
+    assert data.x == 120u64
+    assert data.y == 240u64
+    assert data.health == 7u64
+    assert data.max_health == 12u64
+    assert data.level == 4u64
+    assert data.layer == 3u64
+}
+
 test "chunk identity is stable within a chunk and changes across chunks" {
     assert chunk_seed(16u64, 32u64, 9u64) == chunk_seed(31u64, 47u64, 9u64)
     assert chunk_seed(16u64, 32u64, 9u64) != chunk_seed(32u64, 16u64, 9u64)
