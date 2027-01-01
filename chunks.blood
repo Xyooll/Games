@@ -210,7 +210,7 @@ priv fn chunk_container_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
         let parts = keys[i].split(":")
         if parts.len() == 7u64 && parts[5] == "container" {
             let slot = std.text.parse_u64(parts[6]) ?? 256u64
-            mask = chunk_mask_add_slot(mask,slot)
+            mask = chunk_mask_add_slot(mut mask,slot)
         }
     }
     mask
