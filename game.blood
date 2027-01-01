@@ -5,6 +5,15 @@ namespace game
 @derive(Copy, Eq, Show, Default, web.Wire)
 pub struct Props {}
 
+/// Four 64-bit words cover the 256 row-major tiles in one chunk.
+@derive(Copy, Eq, Show, Default)
+pub struct ChunkEditMask {
+    pub a: u64 = 0u64
+    pub b: u64 = 0u64
+    pub c: u64 = 0u64
+    pub d: u64 = 0u64
+}
+
 @derive(Copy, Eq, Show, Default, web.Wire)
 pub struct State {
     pub x: u64 = 40u64
@@ -34,6 +43,20 @@ pub struct State {
     pub enemy_check_pending: bool = false
     pub enemy_record_pending: bool = false
     pub pending_enemy_key: str = ""
+    pub chunk_cache_loaded: bool = false
+    pub chunk_load_pending: bool = false
+    pub chunk_cache_x: u64 = 0u64
+    pub chunk_cache_y: u64 = 0u64
+    pub chunk_cache_seed: u64 = 0u64
+    pub chunk_cache_layer: u64 = 0u64
+    pub chunk_request_x: u64 = 0u64
+    pub chunk_request_y: u64 = 0u64
+    pub chunk_request_seed: u64 = 0u64
+    pub chunk_request_layer: u64 = 0u64
+    pub chunk_edit_mask_a: u64 = 0u64
+    pub chunk_edit_mask_b: u64 = 0u64
+    pub chunk_edit_mask_c: u64 = 0u64
+    pub chunk_edit_mask_d: u64 = 0u64
     pub journal_open: bool = false
     pub message: str = "The Expanse awaits."
 }
@@ -85,6 +108,8 @@ pub enum Msg {
     EditCheckFailed
     EditKeysLoaded(u64)
     EditKeysFailed
+    ChunkEditsLoaded(ChunkEditMask)
+    ChunkEditsFailed
     EnemyCheckResult(bool)
     EnemyCheckFailed
     EnemyRecordResult(bool)
@@ -163,6 +188,62 @@ pub fn chunk_tile_world_y(cy: u64, slot: u64) -> u64 {
 pub fn chunk_tile_at(cx: u64, cy: u64, slot: u64, seed: u64, layer: u64) -> u64 {
     if slot >= 256u64 { 0u64 }
     else { terrain_at(chunk_tile_world_x(cx, slot), chunk_tile_world_y(cy, slot), seed + layer * 997u64) }
+}
+
+/// Set one bit in a four-word chunk edit mask without relying on bitwise
+/// operators. Repeated writes are idempotent.
+pub fn chunk_edit_mask_add(mask: u64, slot: u64) -> u64 {
+    if slot >= 64u64 { mask }
+    else {
+        let mut weight = 1u64
+        for _i in 0u64..slot { weight *= 2u64 }
+        if (mask / weight) % 2u64 == 1u64 { mask } else { mask + weight }
+    }
+}
+
+/// Test one bit in a four-word chunk edit mask.
+pub fn chunk_edit_mask_has(mask: u64, slot: u64) -> bool {
+    if slot >= 64u64 { false }
+    else {
+        let mut weight = 1u64
+        for _i in 0u64..slot { weight *= 2u64 }
+        (mask / weight) % 2u64 == 1u64
+    }
+}
+
+/// Decode row-major slot suffixes returned by idb_keys into four compact words.
+pub fn chunk_edit_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
+    let mut mask = ChunkEditMask {}
+    for i in 0u64..keys.len() {
+        let parts = keys[i].split(":")
+        if parts.len() == 6u64 {
+            let slot = std.text.parse_u64(parts[5]) ?? 256u64
+            if slot < 64u64 { mask.a = chunk_edit_mask_add(mask.a, slot) }
+            else if slot < 128u64 { mask.b = chunk_edit_mask_add(mask.b, slot - 64u64) }
+            else if slot < 192u64 { mask.c = chunk_edit_mask_add(mask.c, slot - 128u64) }
+            else if slot < 256u64 { mask.d = chunk_edit_mask_add(mask.d, slot - 192u64) }
+        }
+    }
+    mask
+}
+
+/// Load the persisted edit index for the chunk containing the player.
+priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
+    let cx = chunk_x(s.x)
+    let cy = chunk_y(s.y)
+    if !s.chunk_load_pending && (!s.chunk_cache_loaded
+        || s.chunk_cache_x != cx || s.chunk_cache_y != cy
+        || s.chunk_cache_seed != s.seed || s.chunk_cache_layer != s.layer) {
+        s.chunk_load_pending = true
+        s.chunk_request_x = cx
+        s.chunk_request_y = cy
+        s.chunk_request_seed = s.seed
+        s.chunk_request_layer = s.layer
+        let prefix = chunk_edit_prefix(s.seed, s.layer, cx, cy)
+        cmds.idb_keys("chunk-cache", "the-first-expanse", prefix,
+            web.IdbKeysOptions { store: "kv", limit: 256u32 })
+        s.message = "Loading this chunk's persistent world changes..."
+    }
 }
 
 /// Prefix for persisted edits belonging to one chunk. This makes chunk-local
@@ -359,7 +440,9 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.enemy_check_pending || s.enemy_record_pending {
+    if s.chunk_load_pending || s.edit_check_pending {
+        s.message = "Wait for the current chunk or resource record to finish."
+    } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
@@ -389,12 +472,12 @@ pub fn init(move _p: Props) -> State {
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     match msg {
-        .North => { step(mut s, 0i64, -1i64); check_enemy(mut s, mut cmds) },
-        .South => { step(mut s, 0i64, 1i64); check_enemy(mut s, mut cmds) },
-        .East => { step(mut s, 1i64, 0i64); check_enemy(mut s, mut cmds) },
-        .West => { step(mut s, -1i64, 0i64); check_enemy(mut s, mut cmds) },
+        .North => { step(mut s, 0i64, -1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
+        .South => { step(mut s, 0i64, 1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
+        .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
+        .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -415,12 +498,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.day = 1u64
             s.layer = 0u64
             s.enemy_hp = 0u64
+            s.chunk_cache_loaded = false
+            s.chunk_edit_mask_a = 0u64
+            s.chunk_edit_mask_b = 0u64
+            s.chunk_edit_mask_c = 0u64
+            s.chunk_edit_mask_d = 0u64
             s.message = "A new world unfolds."
             }
         },
         .Gather => {
-            if s.edit_check_pending {
-                s.message = "A world resource is already being checked."
+            if s.edit_check_pending || s.chunk_load_pending {
+                s.message = "Wait for the current chunk or resource record to finish."
             } else {
                 let seed = s.seed + s.layer * 997u64
                 let north = terrain_at(s.x, s.y - 1u64, seed)
@@ -522,6 +610,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
+                s.chunk_cache_loaded = false
+                s.chunk_edit_mask_a = 0u64
+                s.chunk_edit_mask_b = 0u64
+                s.chunk_edit_mask_c = 0u64
+                s.chunk_edit_mask_d = 0u64
                 s.world_edits = 0u64
                 s.enemy_hp = 0u64
                 s.message = "The principles realign. You cross into another layer."
@@ -542,6 +635,24 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .EditKeysFailed => {
             s.message = "World history could not be enumerated. Existing records remain intact."
+        },
+        .ChunkEditsLoaded(mask) => {
+            s.chunk_load_pending = false
+            s.chunk_cache_x = s.chunk_request_x
+            s.chunk_cache_y = s.chunk_request_y
+            s.chunk_cache_seed = s.chunk_request_seed
+            s.chunk_cache_layer = s.chunk_request_layer
+            s.chunk_edit_mask_a = mask.a
+            s.chunk_edit_mask_b = mask.b
+            s.chunk_edit_mask_c = mask.c
+            s.chunk_edit_mask_d = mask.d
+            s.chunk_cache_loaded = true
+            s.message = "Chunk loaded with its persistent terrain edits."
+        },
+        .ChunkEditsFailed => {
+            s.chunk_load_pending = false
+            s.chunk_cache_loaded = false
+            s.message = "Chunk edit history could not be loaded; generated terrain remains available."
         },
         .EnemyCheckResult(found) => {
             s.enemy_check_pending = false
@@ -667,6 +778,15 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_edit_key = ""
             if ok {
                 s.world_edits += 1u64
+                if s.chunk_cache_loaded && s.chunk_cache_x == chunk_x(s.pending_edit_x)
+                    && s.chunk_cache_y == chunk_y(s.pending_edit_y)
+                    && s.chunk_cache_seed == s.seed && s.chunk_cache_layer == s.layer {
+                    let slot = chunk_tile_index(s.pending_edit_x, s.pending_edit_y)
+                    if slot < 64u64 { s.chunk_edit_mask_a = chunk_edit_mask_add(s.chunk_edit_mask_a, slot) }
+                    else if slot < 128u64 { s.chunk_edit_mask_b = chunk_edit_mask_add(s.chunk_edit_mask_b, slot - 64u64) }
+                    else if slot < 192u64 { s.chunk_edit_mask_c = chunk_edit_mask_add(s.chunk_edit_mask_c, slot - 128u64) }
+                    else { s.chunk_edit_mask_d = chunk_edit_mask_add(s.chunk_edit_mask_d, slot - 192u64) }
+                }
                 if s.pending_resource == 2u64 {
                     s.wood += 1u64
                     s.message = "You harvest wood. This resource remains depleted when you return."
@@ -809,6 +929,12 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .EditKeysFailed,
         }
     }
+    sub.idb("chunk-cache") { move result =>
+        match result {
+            .Ok(.Keys(keys)) => .ChunkEditsLoaded(chunk_edit_mask_from_keys(keys)),
+            _ => .ChunkEditsFailed,
+        }
+    }
     sub.idb("save") { move result =>
         match result {
             .Ok(.Ok) => .SaveResult(true),
@@ -859,7 +985,17 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                             if wx == s.x && wy == s.y {
                                 v.cls_text("span", "tile player", "◆")
                             } else {
-                                let kind = terrain_at(wx, wy, world_seed)
+                                let mut kind = terrain_at(wx, wy, world_seed)
+                                if s.chunk_cache_loaded && s.chunk_cache_seed == s.seed
+                                    && s.chunk_cache_layer == s.layer
+                                    && chunk_x(wx) == s.chunk_cache_x && chunk_y(wy) == s.chunk_cache_y {
+                                    let slot = chunk_tile_index(wx, wy)
+                                    let edited = if slot < 64u64 { chunk_edit_mask_has(s.chunk_edit_mask_a, slot) }
+                                        else if slot < 128u64 { chunk_edit_mask_has(s.chunk_edit_mask_b, slot - 64u64) }
+                                        else if slot < 192u64 { chunk_edit_mask_has(s.chunk_edit_mask_c, slot - 128u64) }
+                                        else { chunk_edit_mask_has(s.chunk_edit_mask_d, slot - 192u64) }
+                                    if edited { kind = 1u64 }
+                                }
                                 v.cls_text("span", tile_class(kind), tile_symbol(kind))
                             }
                         }
