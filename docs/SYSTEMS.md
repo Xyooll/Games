@@ -1,6 +1,6 @@
 # System Status — The First Expanse
 
-This page is an implementation inventory, not a promise that the complete game is finished.
+This page is an implementation inventory, not a promise that the complete game is finished. The game source is split into seven Blood files in the shared `game` namespace; see [Architecture](ARCHITECTURE.md) for module ownership.
 
 ## Implemented foundations
 
