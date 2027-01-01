@@ -840,7 +840,7 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending {
         s.message = "Wait for the current chunk or world-object record to finish."
     } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
@@ -878,7 +878,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -970,7 +970,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "No hostile presence is close enough to attack." }
         },
         .Interact => {
-            if wildlife_at(s.x,s.y,s.seed,s.layer) {
+            if s.wildlife_pending {
+                s.message = "The wildlife observation is still being saved."
+            } else if wildlife_at(s.x,s.y,s.seed,s.layer) {
                 if s.wildlife_pending || s.enemy_check_pending || s.enemy_record_pending || s.container_pending {
                     s.message = "Wait for the current encounter record to finish."
                 } else {
@@ -1689,6 +1691,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                                 v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
                             } else if chunk_window_has_container(s,wx,wy) {
                                 v.cls_text("span", "tile container", "▣")
+                            } else if wildlife_at(wx,wy,s.seed,s.layer) {
+                                v.cls_text("span", "tile wildlife", "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
                             } else {
@@ -1700,7 +1704,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                     }
                 }
             }
-            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
         }
         if s.container_open {
             v.cls("section", "container-panel") { v =>
@@ -1716,6 +1720,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
+            if s.wildlife_seen { v.cls_text("p", "status-line", "Field observation: ${wildlife_name(wildlife_species_at(s.x,s.y,s.seed,s.layer))}") }
             if s.enemy_hp > 0u64 { v.cls_text("p", "danger-line", "HOSTILE PRESENCE · Vitality ${s.enemy_hp}") }
             v.cls_text("p", "hint", s.message)
         }
