@@ -56,20 +56,7 @@ pub struct State {
     pub enemy_check_pending: bool = false
     pub enemy_record_pending: bool = false
     pub pending_enemy_key: str = ""
-    pub chunk_cache_loaded: bool = false
     pub chunk_load_pending: bool = false
-    pub chunk_cache_x: u64 = 0u64
-    pub chunk_cache_y: u64 = 0u64
-    pub chunk_cache_seed: u64 = 0u64
-    pub chunk_cache_layer: u64 = 0u64
-    pub chunk_request_x: u64 = 0u64
-    pub chunk_request_y: u64 = 0u64
-    pub chunk_request_seed: u64 = 0u64
-    pub chunk_request_layer: u64 = 0u64
-    pub chunk_edit_mask_a: u64 = 0u64
-    pub chunk_edit_mask_b: u64 = 0u64
-    pub chunk_edit_mask_c: u64 = 0u64
-    pub chunk_edit_mask_d: u64 = 0u64
     pub chunk_window_loaded: bool = false
     pub chunk_window_pending: u64 = 0u64
     pub chunk_window_x: u64 = 0u64
@@ -700,12 +687,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.day = 1u64
             s.layer = 0u64
             s.enemy_hp = 0u64
-            s.chunk_cache_loaded = false
             s.chunk_window_loaded = false
-            s.chunk_edit_mask_a = 0u64
-            s.chunk_edit_mask_b = 0u64
-            s.chunk_edit_mask_c = 0u64
-            s.chunk_edit_mask_d = 0u64
             s.message = "A new world unfolds."
             }
         },
@@ -813,12 +795,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
-                s.chunk_cache_loaded = false
                 s.chunk_window_loaded = false
-                s.chunk_edit_mask_a = 0u64
-                s.chunk_edit_mask_b = 0u64
-                s.chunk_edit_mask_c = 0u64
-                s.chunk_edit_mask_d = 0u64
                 s.world_edits = 0u64
                 s.enemy_hp = 0u64
                 s.message = "The principles realign. You cross into another layer."
@@ -1039,12 +1016,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.echo_check_pending = false
             s.enemy_hp = 0u64
             s.chunk_load_pending = false
-            s.chunk_cache_loaded = false
             s.chunk_window_loaded = false
-            s.chunk_edit_mask_a = 0u64
-            s.chunk_edit_mask_b = 0u64
-            s.chunk_edit_mask_c = 0u64
-            s.chunk_edit_mask_d = 0u64
             s.message = "Saved expedition restored."
         },
     }
