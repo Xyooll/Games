@@ -1215,3 +1215,51 @@ test "local terrain detail remains continuous across chunk boundaries" {
     assert ab <= 4u64
     assert cd <= 4u64
 }
+
+ 
+// ============================================================================
+// COHERENT ENTITY HOME IDENTITY — PAIRED COORDINATE RESOLUTION
+// ============================================================================
+test "roaming wildlife resolves to one valid paired home identity" {
+    let mut found = false
+    for tick in 0u64..24u64 {
+        for x in 20u64..180u64 {
+            for y in 20u64..180u64 {
+                if wildlife_at(x,y,43u64,2u64) {
+                    let px = wildlife_position_x(x,y,43u64,2u64,tick)
+                    let py = wildlife_position_y(x,y,43u64,2u64,tick)
+                    let home = wildlife_home_at(px,py,43u64,2u64,tick)
+                    if home.found {
+                        assert wildlife_at(home.x,home.y,43u64,2u64)
+                        assert wildlife_position_x(home.x,home.y,43u64,2u64,tick)==px
+                        assert wildlife_position_y(home.x,home.y,43u64,2u64,tick)==py
+                        found = true
+                    }
+                }
+            }
+        }
+    }
+    assert found
+}
+
+test "roaming travelers resolve to one valid paired home identity" {
+    let mut found = false
+    for tick in 0u64..24u64 {
+        for x in 20u64..180u64 {
+            for y in 20u64..180u64 {
+                if npc_at(x,y,53u64,2u64) {
+                    let px = npc_position_x(x,y,53u64,2u64,tick)
+                    let py = npc_position_y(x,y,53u64,2u64,tick)
+                    let home = npc_home_at(px,py,53u64,2u64,tick)
+                    if home.found {
+                        assert npc_at(home.x,home.y,53u64,2u64)
+                        assert npc_position_x(home.x,home.y,53u64,2u64,tick)==px
+                        assert npc_position_y(home.x,home.y,53u64,2u64,tick)==py
+                        found = true
+                    }
+                }
+            }
+        }
+    }
+    assert found
+}
