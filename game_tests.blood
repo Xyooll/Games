@@ -380,3 +380,28 @@ test "cached chunk terrain preserves category bounds and invalid slot behavior" 
     }
     assert chunk_terrain_kind(cached,256u64) == 0u64
 }
+
+test "campfire record keys are stable and isolated by world layer and coordinate" {
+    assert campfire_record_key(7u64,0u64,32u64,64u64) == "7:0:chunk-edit:2:4:campfire:0"
+    assert campfire_record_key(7u64,0u64,32u64,64u64) != campfire_record_key(7u64,0u64,33u64,64u64)
+    assert campfire_record_key(7u64,0u64,32u64,64u64) != campfire_record_key(7u64,1u64,32u64,64u64)
+    assert campfire_record_key(7u64,0u64,32u64,64u64) != campfire_record_key(8u64,0u64,32u64,64u64)
+}
+
+test "campfire chunk snapshots distinguish structures from harvested tiles" {
+    let keys = Vec.with_capacity<str>(4u64)
+    keys.push("7:0:chunk-edit:2:4:0")
+    keys.push("7:0:chunk-edit:2:4:campfire:0")
+    keys.push("7:0:chunk-edit:2:4:campfire:255")
+    keys.push("7:0:chunk-edit:2:4:campfire:256")
+    let snapshot = chunk_edit_snapshot_from_keys(keys)
+    assert chunk_mask_has_slot(snapshot.edits,0u64)
+    assert chunk_mask_has_slot(snapshot.campfires,0u64)
+    assert chunk_mask_has_slot(snapshot.campfires,255u64)
+    assert !chunk_mask_has_slot(snapshot.campfires,256u64)
+}
+
+test "campfire slots use the chunk row-major coordinate mapping" {
+    assert chunk_tile_index(32u64,64u64) == 0u64
+    assert chunk_tile_index(47u64,79u64) == 255u64
+}
