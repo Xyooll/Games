@@ -412,7 +412,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.essence >= 3u64 {
+            if s.echo_check_pending || s.edit_check_pending {
+                s.message = "Wait for the current world record before changing layers."
+            } else if s.essence >= 3u64 {
                 s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
                 s.enemy_hp = 0u64
