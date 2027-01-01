@@ -18,3 +18,13 @@ test "terrain categories remain in the supported range" {
         }
     }
 }
+
+test "regional identities remain bounded across the generated coordinate space" {
+    for x in 0u64..4096u64 {
+        for y in 0u64..4096u64 {
+            if x % 127u64 == 0u64 && y % 127u64 == 0u64 {
+                assert region_at(x, y, 19u64) < 6u64
+            }
+        }
+    }
+}
