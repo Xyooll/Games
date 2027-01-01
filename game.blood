@@ -227,25 +227,6 @@ pub fn chunk_edit_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
     mask
 }
 
-/// Load the persisted edit index for the chunk containing the player.
-priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
-    let cx = chunk_x(s.x)
-    let cy = chunk_y(s.y)
-    if !s.chunk_load_pending && (!s.chunk_cache_loaded
-        || s.chunk_cache_x != cx || s.chunk_cache_y != cy
-        || s.chunk_cache_seed != s.seed || s.chunk_cache_layer != s.layer) {
-        s.chunk_load_pending = true
-        s.chunk_request_x = cx
-        s.chunk_request_y = cy
-        s.chunk_request_seed = s.seed
-        s.chunk_request_layer = s.layer
-        let prefix = chunk_edit_prefix(s.seed, s.layer, cx, cy)
-        cmds.idb_keys("chunk-cache", "the-first-expanse", prefix,
-            web.IdbKeysOptions { store: "kv", limit: 256u32 })
-        s.message = "Loading this chunk's persistent world changes..."
-    }
-}
-
 /// Prefix for persisted edits belonging to one chunk. This makes chunk-local
 /// edit snapshots retrievable without scanning the entire world layer.
 pub fn chunk_edit_prefix(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
@@ -259,6 +240,26 @@ pub fn chunk_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
 }
 
 /// Stable identity for a hostile manifestation at one world/layer coordinate.
+/// Load the persisted edit index for the chunk containing the player.
+priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
+    let cx = chunk_x(s.x)
+    let cy = chunk_y(s.y)
+    if !s.chunk_load_pending && !s.edit_check_pending
+        && !s.enemy_check_pending && !s.enemy_record_pending
+        && (!s.chunk_cache_loaded || s.chunk_cache_x != cx || s.chunk_cache_y != cy
+            || s.chunk_cache_seed != s.seed || s.chunk_cache_layer != s.layer) {
+        s.chunk_load_pending = true
+        s.chunk_request_x = cx
+        s.chunk_request_y = cy
+        s.chunk_request_seed = s.seed
+        s.chunk_request_layer = s.layer
+        let prefix = chunk_edit_prefix(s.seed, s.layer, cx, cy)
+        cmds.idb_keys("chunk-cache", "the-first-expanse", prefix,
+            web.IdbKeysOptions { store: "kv", limit: 256u32 })
+        s.message = "Loading this chunk's persistent world changes..."
+    }
+}
+
 pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:enemy:${x}:${y}"
 }
@@ -605,7 +606,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
@@ -690,7 +691,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -714,7 +715,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Load => {
-            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record to finish before loading a save."
             } else {
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
@@ -841,6 +842,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.essence = data.essence
             s.echo_check_pending = false
             s.enemy_hp = 0u64
+            s.chunk_load_pending = false
+            s.chunk_cache_loaded = false
+            s.chunk_edit_mask_a = 0u64
+            s.chunk_edit_mask_b = 0u64
+            s.chunk_edit_mask_c = 0u64
+            s.chunk_edit_mask_d = 0u64
             s.message = "Saved expedition restored."
         },
     }
