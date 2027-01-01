@@ -1,0 +1,20 @@
+:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #090d12; color: #d8e4e2; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 15%, #1b2c35 0, #090d12 65%); }
+.game-shell { width: min(100% - 28px, 760px); margin: 0 auto; padding: 28px 0 34px; }
+.game-title { margin: 0; text-align: center; letter-spacing: .22em; font-size: clamp(1.2rem, 4vw, 1.8rem); color: #e8d8a7; }
+.game-subtitle { margin: 9px 0 24px; text-align: center; color: #8ea5a4; font-size: .85rem; }
+.world-panel, .status-panel, .controls { border: 1px solid #33464a; background: #111a20dd; border-radius: 12px; padding: 16px; margin: 14px 0; box-shadow: 0 12px 36px #0005; }
+.world-label, .status-heading { color: #d7bc78; font-size: .72rem; letter-spacing: .18em; margin-bottom: 13px; }
+.world-grid { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 2px; background: #17242a; padding: 5px; border-radius: 7px; }
+.world-row { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; }
+.tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; font-size: clamp(.72rem, 2.6vw, 1.2rem); user-select: none; }
+.water { background: #173d50; color: #83c8d2; } .grass { background: #263f32; color: #92b88d; } .forest { background: #172b25; color: #5f9871; } .stone { background: #42464a; color: #b4b8b1; } .echo { background: #44345d; color: #e3c5ff; text-shadow: 0 0 9px #c9a0ff; }
+.player { background: #d4b86d; color: #17202a; font-weight: 900; box-shadow: 0 0 12px #e5c77d; }
+.legend { margin: 12px 0 0; text-align: center; color: #84999a; font-size: .68rem; }
+.status-line { margin: 6px 0; color: #b9c9c6; font-size: .82rem; } .hint { color: #7f9696; font-size: .74rem; line-height: 1.5; margin: 12px 0 0; }
+.controls { text-align: center; } .control-row { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.move-button, .world-button { border: 1px solid #607779; border-radius: 8px; background: #21343a; color: #e4e9dd; min-width: 58px; min-height: 48px; font: inherit; font-size: 1.15rem; cursor: pointer; touch-action: manipulation; }
+.move-button:active, .world-button:active { transform: translateY(1px); background: #38534f; }
+.world-button { margin-top: 14px; padding: 10px 18px; font-size: .78rem; letter-spacing: .04em; }
+.footer { margin-top: 22px; text-align: center; color: #53696c; font-size: .6rem; letter-spacing: .12em; }
