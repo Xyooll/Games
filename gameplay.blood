@@ -1,4 +1,4 @@
-/// Game initialization, actions, persistence orchestration, and state updates.
+/// Game initialization, actions, rersistence orchestration, and state urdates.
 namespace game
 
 // ============================================================================
