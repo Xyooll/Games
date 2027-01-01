@@ -14,6 +14,19 @@ pub struct ChunkEditMask {
     pub d: u64 = 0u64
 }
 
+@derive(Copy, Eq, Show, Default)
+pub struct ChunkWindowData {
+    pub m0: ChunkEditMask = ChunkEditMask {}
+    pub m1: ChunkEditMask = ChunkEditMask {}
+    pub m2: ChunkEditMask = ChunkEditMask {}
+    pub m3: ChunkEditMask = ChunkEditMask {}
+    pub m4: ChunkEditMask = ChunkEditMask {}
+    pub m5: ChunkEditMask = ChunkEditMask {}
+    pub m6: ChunkEditMask = ChunkEditMask {}
+    pub m7: ChunkEditMask = ChunkEditMask {}
+    pub m8: ChunkEditMask = ChunkEditMask {}
+}
+
 @derive(Copy, Eq, Show, Default, web.Wire)
 pub struct State {
     pub x: u64 = 40u64
@@ -320,74 +333,108 @@ priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
     }
 }
 
+priv fn chunk_window_mask(data: ChunkWindowData, index: u64) -> ChunkEditMask {
+    if index == 0u64 { data.m0 } else if index == 1u64 { data.m1 }
+    else if index == 2u64 { data.m2 } else if index == 3u64 { data.m3 }
+    else if index == 4u64 { data.m4 } else if index == 5u64 { data.m5 }
+    else if index == 6u64 { data.m6 } else if index == 7u64 { data.m7 }
+    else if index == 8u64 { data.m8 } else { ChunkEditMask {} }
+}
+
+/// Reuse overlapping chunks; fetch only newly exposed chunks in parallel.
 priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
     let cx = chunk_x(s.x)
     let cy = chunk_y(s.y)
-    if !s.chunk_window_pending && !s.edit_check_pending
+    if s.chunk_window_pending == 0u64 && !s.edit_check_pending
         && !s.enemy_check_pending && !s.enemy_record_pending
         && (!s.chunk_window_loaded || s.chunk_window_x != cx || s.chunk_window_y != cy
             || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer) {
+        let old_loaded = s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer
+        let old_x = s.chunk_window_x
+        let old_y = s.chunk_window_y
+        let old = ChunkWindowData { m0:s.chunk_window_0,m1:s.chunk_window_1,m2:s.chunk_window_2,
+            m3:s.chunk_window_3,m4:s.chunk_window_4,m5:s.chunk_window_5,m6:s.chunk_window_6,
+            m7:s.chunk_window_7,m8:s.chunk_window_8 }
         s.chunk_window_x = cx
         s.chunk_window_y = cy
         s.chunk_window_seed = s.seed
         s.chunk_window_layer = s.layer
         s.chunk_window_loaded = false
-        s.chunk_window_0 = ChunkEditMask {}
-        s.chunk_window_1 = ChunkEditMask {}
-        s.chunk_window_2 = ChunkEditMask {}
-        s.chunk_window_3 = ChunkEditMask {}
-        s.chunk_window_4 = ChunkEditMask {}
-        s.chunk_window_5 = ChunkEditMask {}
-        s.chunk_window_6 = ChunkEditMask {}
-        s.chunk_window_7 = ChunkEditMask {}
-        s.chunk_window_8 = ChunkEditMask {}
         s.chunk_window_pending = 0u64
+
         if cx > 0u64 && cy > 0u64 {
-            let x0 = if cx > 0u64 { cx - 1u64 } else { 0u64 }
-            let y0 = if cy > 0u64 { cy - 1u64 } else { 0u64 }
-            cmds.idb_keys("chunk-cache-0", "the-first-expanse", chunk_edit_prefix(s.seed,s.layer,x0,y0), web.IdbKeysOptions { store:"kv", limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
-        if cx < 256u64 && cy > 0u64 {
-            cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy-1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
+            let x0=cx-1u64
+            let y0=cy-1u64
+            let previous=chunk_window_index(x0,y0,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_mask(old,previous) }
+            else { s.chunk_window_0=ChunkEditMask {}; cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_0=ChunkEditMask {} }
+
+        if cy > 0u64 {
+            let x1=cx
+            let y1=cy-1u64
+            let previous=chunk_window_index(x1,y1,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_mask(old,previous) }
+            else { s.chunk_window_1=ChunkEditMask {}; cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_1=ChunkEditMask {} }
+
         if cx < 255u64 && cy > 0u64 {
-            cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx+1u64,cy-1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
-        if cx > 0u64 && cy < 256u64 {
-            cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx-1u64,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
-        if cx < 256u64 && cy < 256u64 {
-            cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
-        if cx < 255u64 && cy < 256u64 {
-            cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx+1u64,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
+            let x2=cx+1u64
+            let y2=cy-1u64
+            let previous=chunk_window_index(x2,y2,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_mask(old,previous) }
+            else { s.chunk_window_2=ChunkEditMask {}; cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_2=ChunkEditMask {} }
+
+        if cx > 0u64 {
+            let x3=cx-1u64
+            let y3=cy
+            let previous=chunk_window_index(x3,y3,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_mask(old,previous) }
+            else { s.chunk_window_3=ChunkEditMask {}; cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_3=ChunkEditMask {} }
+
+        let previous4=chunk_window_index(cx,cy,old_x,old_y)
+        if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_mask(old,previous4) }
+        else { s.chunk_window_4=ChunkEditMask {}; cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+
+        if cx < 255u64 {
+            let x5=cx+1u64
+            let y5=cy
+            let previous=chunk_window_index(x5,y5,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_mask(old,previous) }
+            else { s.chunk_window_5=ChunkEditMask {}; cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_5=ChunkEditMask {} }
+
         if cx > 0u64 && cy < 255u64 {
-            cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx-1u64,cy+1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
+            let x6=cx-1u64
+            let y6=cy+1u64
+            let previous=chunk_window_index(x6,y6,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_mask(old,previous) }
+            else { s.chunk_window_6=ChunkEditMask {}; cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_6=ChunkEditMask {} }
+
         if cy < 255u64 {
-            cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy+1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
+            let x7=cx
+            let y7=cy+1u64
+            let previous=chunk_window_index(x7,y7,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_mask(old,previous) }
+            else { s.chunk_window_7=ChunkEditMask {}; cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_7=ChunkEditMask {} }
+
         if cx < 255u64 && cy < 255u64 {
-            cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx+1u64,cy+1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
-            s.chunk_window_pending += 1u64
-        }
-        if s.chunk_window_pending == 0u64 {
-            s.chunk_window_loaded = true
-        }
+            let x8=cx+1u64
+            let y8=cy+1u64
+            let previous=chunk_window_index(x8,y8,old_x,old_y)
+            if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_mask(old,previous) }
+            else { s.chunk_window_8=ChunkEditMask {}; cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_8=ChunkEditMask {} }
+
         s.chunk_load_pending = s.chunk_window_pending > 0u64
-        s.message = "Streaming the active 3×3 chunk neighborhood..."
+        s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        s.message = if s.chunk_window_pending == 0u64 { "The overlapping chunk window is ready." } else { "Loading newly exposed chunks in the active 3×3 window..." }
     }
 }
-
 /// Resolve whether a world tile is marked as harvested in its loaded chunk.
 pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
     if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
