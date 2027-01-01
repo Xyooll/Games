@@ -851,3 +851,15 @@ test "world grid classes cover all deterministic weather states" {
     assert world_grid_class(8u64,3u64) == "world-grid phase-day weather-rain"
     assert world_grid_class(8u64,4u64) == "world-grid phase-day weather-storm"
 }
+
+
+// ============================================================================
+// ASYNCHRONOUS SAVE AND LOAD EXCLUSION
+// ============================================================================
+test "save and load operations share one mutually exclusive pending guard" {
+    assert !io_pending(State {})
+    assert io_pending(State { save_pending:true })
+    assert io_pending(State { load_pending:true })
+    assert io_pending(State { save_pending:true, load_pending:true })
+}
+
