@@ -765,3 +765,32 @@ test "journal does not claim discoveries before the player finds an Echo" {
 test "journal confirmed line reports only directly documented Echo traces" {
     assert journal_discovery_status(3u64) == "Confirmed: You have documented 3 Echo traces."
 }
+
+
+// ============================================================================
+// SAFE DIMENSIONAL ARRIVAL
+// ============================================================================
+test "layer crossing finds a walkable destination within its bounded radius" {
+    let arrival = nearest_walkable_layer_arrival(40u64,40u64,1u64,1u64)
+    assert arrival.found
+    assert arrival.x >= 32u64 && arrival.x <= 48u64
+    assert arrival.y >= 32u64 && arrival.y <= 48u64
+    assert walkable(terrain_at(arrival.x,arrival.y,1u64+997u64))
+}
+
+test "layer arrival selects a minimum Manhattan-distance walkable tile" {
+    let arrival = nearest_walkable_layer_arrival(40u64,40u64,7u64,3u64)
+    assert arrival.found
+    let chosen_dx = if arrival.x > 40u64 { arrival.x-40u64 } else { 40u64-arrival.x }
+    let chosen_dy = if arrival.y > 40u64 { arrival.y-40u64 } else { 40u64-arrival.y }
+    let chosen_distance = chosen_dx+chosen_dy
+    for x in 32u64..49u64 {
+        for y in 32u64..49u64 {
+            let dx = if x > 40u64 { x-40u64 } else { 40u64-x }
+            let dy = if y > 40u64 { y-40u64 } else { 40u64-y }
+            if walkable(terrain_at(x,y,7u64+3u64*997u64)) {
+                assert chosen_distance <= dx+dy
+            }
+        }
+    }
+}
