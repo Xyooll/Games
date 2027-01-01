@@ -817,25 +817,106 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .EditKeysFailed => {
             s.message = "World history could not be enumerated. Existing records remain intact."
         },
-        .ChunkEditsLoaded0(mask) => { s.chunk_window_0 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded1(mask) => { s.chunk_window_1 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded2(mask) => { s.chunk_window_2 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded3(mask) => { s.chunk_window_3 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded4(mask) => { s.chunk_window_4 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded5(mask) => { s.chunk_window_5 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded6(mask) => { s.chunk_window_6 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded7(mask) => { s.chunk_window_7 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsLoaded8(mask) => { s.chunk_window_8 = mask; s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed0 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed1 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed2 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed3 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed4 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed5 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed6 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed7 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .ChunkEditsFailed8 => { s.chunk_window_pending -= 1u64; s.chunk_load_pending = s.chunk_window_pending > 0u64; s.chunk_window_loaded = s.chunk_window_pending == 0u64 },
-        .EnemyCheckResult(found) => {
+                .ChunkEditsLoaded0(mask) => {
+            s.chunk_window_0 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded1(mask) => {
+            s.chunk_window_1 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded2(mask) => {
+            s.chunk_window_2 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded3(mask) => {
+            s.chunk_window_3 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded4(mask) => {
+            s.chunk_window_4 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded5(mask) => {
+            s.chunk_window_5 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded6(mask) => {
+            s.chunk_window_6 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded7(mask) => {
+            s.chunk_window_7 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsLoaded8(mask) => {
+            s.chunk_window_8 = mask
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed0 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed1 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed2 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed3 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed4 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed5 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed6 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed7 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+        .ChunkEditsFailed8 => {
+            s.chunk_window_pending -= 1u64
+            s.chunk_load_pending = s.chunk_window_pending > 0u64
+            s.chunk_window_loaded = s.chunk_window_pending == 0u64
+        },
+.EnemyCheckResult(found) => {
             s.enemy_check_pending = false
             if found {
                 s.pending_enemy_key = ""
