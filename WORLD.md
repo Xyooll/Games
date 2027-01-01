@@ -122,3 +122,11 @@ These are implementation milestones, not claims that the complete open-world sim
 - Four provisional species names are assigned deterministically: Mossback grazer, Glasswing hare, Ashwood strider and Lumen fox.
 - Interacting on a wildlife site checks an IndexedDB record keyed by seed, layer and exact coordinates. New observations store the species identifier; revisiting an observed site does not create a duplicate.
 - The current implementation is an observation/discovery system, not yet a full animal simulation. Movement, herds, feeding, breeding, territory, hunting and respawn behavior remain future systems.
+
+
+### Persistent NPC encounters
+
+- Deterministic traveler sites are derived from world seed, dimensional layer and coordinates; their archetype/title is selected from the local biome.
+- Each traveler has a coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
+- Conversation progress is committed before the dialogue stage is applied to game state. A failed storage write does not advance the conversation.
+- This is a persistent encounter/dialogue foundation, not yet a complete NPC simulation. Schedules, movement, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
