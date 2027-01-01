@@ -2,18 +2,20 @@
 
 A standalone, browser-based 2D top-down open-world adventure. The game simulation is written in **Blood** and targets a freestanding WebAssembly module through the experimental `blood-web` framework.
 
-> **Prototype status:** source scaffold committed; compiler/build validation has not yet been run. Blood and blood-web are pre-alpha/experimental, so this project pins its web dependency to a specific commit.
+> **Development status:** active development branch. The public Pages build remains the earlier prototype. The development branch is not yet compiled or browser-verified after the latest gameplay changes. Blood and blood-web are experimental, so the project pins its web dependency to a specific commit.
 
 ## Current playable slice
 
-- Deterministic, seed-based terrain around the player.
-- Top-down tile-map exploration.
-- Movement controls designed for touch screens and desktop.
-- Terrain collision.
-- Echo traces as the first collectible discovery.
-- Generate another world by advancing the world seed.
+- Deterministic regional terrain with six coarse biome families and a larger coordinate range.
+- Top-down tile-map exploration with keyboard and touch controls.
+- Terrain collision and chunk-scale regional identity.
+- Echo discoveries, essence, journal entries and layer-crossing progression.
+- Hostile encounters with health, attack and experience progression.
+- Gathering, resource inventory, camp crafting and recovery.
+- Browser-local save/restore using the pinned framework's IndexedDB adapter.
+- Seed-based world regeneration.
 
-The terrain generator is deliberately small. It is a proof of the game-state and rendering path, not the final hybrid region/chunk generator.
+The regional terrain model is an intermediate implementation. True hybrid region/chunk streaming, seamless terrain blending, persistent world edits, richer entities and full quest/content systems remain in development.
 
 ## Technology
 
@@ -24,7 +26,7 @@ The terrain generator is deliberately small. It is a proof of the game-state and
 
 ## Build direction
 
-The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic.
+The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic. Development work is isolated on `development/full-game`; GitHub Actions is configured for manual release builds only, so ordinary development commits do not consume workflow runs.
 
 1. Install Blood using the official instructions: https://github.com/anomalyco/blood
 2. Install/select Blood `0.0.30`; the project manifest pins this version.
@@ -43,7 +45,19 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Controls
 
-Use the on-screen directional pad. Movement is blocked by water, forest and stone. Echo tiles can be traversed and add to the discovery count. Generate another world to change the deterministic terrain field.
+- Move: arrow keys or WASD; on-screen directional pad works on touch devices.
+- Attack: Space or the Attack control.
+- Examine/interact: E or the Interact control.
+- Gather: G or Gather.
+- Journal: J or Journal.
+- Save and Load: use the on-screen controls; saves are local to the current browser/device.
+- Craft a camp from 3 wood and 2 stone; rest at a camp or consume food.
+- Cross a layer after collecting 3 Echo essence.
+- Generate another world to advance the world seed.
+
+## Development completion gate
+
+The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming; persistent terrain/entity/settlement changes; NPCs, wildlife and enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; sound, weather and day/night; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
 
 ## Mythology foundation
 
