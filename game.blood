@@ -29,6 +29,9 @@ pub struct State {
     pub day: u64 = 1u64
     pub layer: u64 = 0u64
     pub enemy_hp: u64 = 0u64
+    pub enemy_check_pending: bool = false
+    pub enemy_record_pending: bool = false
+    pub pending_enemy_key: str = ""
     pub journal_open: bool = false
     pub message: str = "The Expanse awaits."
 }
@@ -79,6 +82,9 @@ pub enum Msg {
     EditCheckFailed
     EditKeysLoaded(u64)
     EditKeysFailed
+    EnemyCheckResult(bool)
+    EnemyCheckFailed
+    EnemyRecordResult(bool)
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -137,6 +143,11 @@ pub fn world_edit_prefix(seed: u64, layer: u64) -> str {
 /// Row-major tile slot within a 16×16 chunk.
 pub fn chunk_tile_index(x: u64, y: u64) -> u64 {
     chunk_local_y(y) * 16u64 + chunk_local_x(x)
+}
+
+/// Stable identity for a hostile manifestation at one world/layer coordinate.
+pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:enemy:${x}:${y}"
 }
 
 /// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
@@ -316,20 +327,27 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
+    if s.enemy_check_pending || s.enemy_record_pending {
+        s.message = "Wait for the current manifestation record to finish."
+    } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
         s.y = ny
+        s.enemy_hp = 0u64
         if enemy_at(nx, ny, s.seed, s.layer) {
-            if s.enemy_hp == 0u64 {
-                let weather = weather_at(nx, ny, s.seed, s.day, s.layer)
-                s.enemy_hp = 3u64 + s.layer + weather_enemy_bonus(weather)
-            }
-            s.message = "A hostile presence emerges."
-        } else {
-            s.enemy_hp = 0u64
+            s.message = "A hostile presence stirs nearby."
         }
     } else {
         s.message = "The terrain blocks your path."
+    }
+}
+
+priv fn check_enemy(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if !s.enemy_check_pending && !s.enemy_record_pending && s.enemy_hp == 0u64
+        && enemy_at(s.x, s.y, s.seed, s.layer) {
+        s.pending_enemy_key = enemy_record_key(s.seed, s.layer, s.x, s.y)
+        s.enemy_check_pending = true
+        cmds.idb_get("enemy-check", "the-first-expanse", s.pending_enemy_key)
+        s.message = "Checking the manifestation record..."
     }
 }
 
@@ -339,12 +357,12 @@ pub fn init(move _p: Props) -> State {
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     match msg {
-        .North => step(mut s, 0i64, -1i64),
-        .South => step(mut s, 0i64, 1i64),
-        .East => step(mut s, 1i64, 0i64),
-        .West => step(mut s, -1i64, 0i64),
+        .North => { step(mut s, 0i64, -1i64); check_enemy(mut s, mut cmds) },
+        .South => { step(mut s, 0i64, 1i64); check_enemy(mut s, mut cmds) },
+        .East => { step(mut s, 1i64, 0i64); check_enemy(mut s, mut cmds) },
+        .West => { step(mut s, -1i64, 0i64); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current Echo record to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -406,18 +424,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Attack => {
-            if s.enemy_hp > 0u64 {
+            if s.enemy_check_pending || s.enemy_record_pending {
+                s.message = "Wait for the manifestation record to finish."
+            } else if s.enemy_hp > 0u64 {
                 s.enemy_hp -= 1u64
                 if s.enemy_hp == 0u64 {
-                    s.xp += 12u64
-                    s.message = "The hostile presence disperses. Experience gained."
-                    if s.xp >= s.level * 30u64 {
-                        s.xp -= s.level * 30u64
-                        s.level += 1u64
-                        s.max_health += 2u64
-                        s.health = s.max_health
-                        s.message = "You advance a level. Health restored."
-                    }
+                    s.pending_enemy_key = enemy_record_key(s.seed, s.layer, s.x, s.y)
+                    let w = web.WireOut.new()
+                    w.u64(1u64)
+                    cmds.idb_put("enemy-record", "the-first-expanse", s.pending_enemy_key, w.into_vec())
+                    s.enemy_record_pending = true
+                    s.message = "Recording the manifestation dispersal..."
                 } else {
                     if s.health > 0u64 { s.health -= 1u64 }
                     s.message = "You strike the hostile presence, but it retaliates."
@@ -466,7 +483,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.echo_check_pending || s.edit_check_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
@@ -492,8 +509,43 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .EditKeysFailed => {
             s.message = "World history could not be enumerated. Existing records remain intact."
         },
+        .EnemyCheckResult(found) => {
+            s.enemy_check_pending = false
+            if found {
+                s.pending_enemy_key = ""
+                s.enemy_hp = 0u64
+                s.message = "This manifestation was already dispersed. The site is quiet."
+            } else {
+                let weather = weather_at(s.x, s.y, s.seed, s.day, s.layer)
+                s.enemy_hp = 3u64 + s.layer + weather_enemy_bonus(weather)
+                s.message = "A hostile presence emerges."
+            }
+        },
+        .EnemyCheckFailed => {
+            s.enemy_check_pending = false
+            s.pending_enemy_key = ""
+            s.enemy_hp = 0u64
+            s.message = "Manifestation history could not be checked; no encounter was spawned."
+        },
+        .EnemyRecordResult(ok) => {
+            s.enemy_record_pending = false
+            s.pending_enemy_key = ""
+            if ok {
+                s.xp += 12u64
+                s.message = "The hostile presence disperses permanently. Experience gained."
+                if s.xp >= s.level * 30u64 {
+                    s.xp -= s.level * 30u64
+                    s.level += 1u64
+                    s.max_health += 2u64
+                    s.health = s.max_health
+                    s.message = "You advance a level. Health restored."
+                }
+            } else {
+                s.message = "The manifestation dispersed, but its history could not be saved. No experience awarded."
+            }
+        },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -517,7 +569,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Load => {
-            if s.echo_check_pending || s.edit_check_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.enemy_check_pending || s.enemy_record_pending {
                 s.message = "Wait for the current world record to finish before loading a save."
             } else {
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
@@ -671,6 +723,19 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
         match result {
             .Ok(.Ok) => .EditRecordResult(true),
             _ => .EditRecordResult(false),
+        }
+    }
+    sub.idb("enemy-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(_))) => .EnemyCheckResult(true),
+            .Ok(.Value(.None)) => .EnemyCheckResult(false),
+            _ => .EnemyCheckFailed,
+        }
+    }
+    sub.idb("enemy-record") { move result =>
+        match result {
+            .Ok(.Ok) => .EnemyRecordResult(true),
+            _ => .EnemyRecordResult(false),
         }
     }
     sub.idb("edit-list") { move result =>
