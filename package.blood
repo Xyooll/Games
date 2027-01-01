@@ -1,5 +1,6 @@
 Package {
     name: "the_first_expanse"
+    toolchain: "0.0.30"
     src: "."
     entry: "site.main"
     caps: [.Fs, .Stdio, .Env]
