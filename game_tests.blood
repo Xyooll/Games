@@ -1028,3 +1028,30 @@ test "travelers remain at their home sites outside their routine" {
     }
     assert found
 }
+
+
+// ============================================================================
+// NPC RELATIONSHIP PROGRESSION — PERSISTED FAMILIARITY MILESTONES
+// ============================================================================
+test "first traveler conversation advances familiarity from zero to one" {
+    assert npc_next_relationship_stage(0u64) == 1u64
+}
+
+test "traveler familiarity advances through the three existing dialogue stages" {
+    assert npc_next_relationship_stage(0u64) == 1u64
+    assert npc_next_relationship_stage(1u64) == 2u64
+    assert npc_next_relationship_stage(2u64) == 3u64
+}
+
+test "traveler familiarity never exceeds the existing three-stage record" {
+    assert npc_next_relationship_stage(3u64) == 3u64
+    assert npc_next_relationship_stage(4u64) == 3u64
+    assert npc_next_relationship_stage(100u64) == 3u64
+}
+
+test "legacy traveler stages remain safe when advancing" {
+    assert npc_next_relationship_stage(0u64) >= 1u64
+    assert npc_next_relationship_stage(1u64) <= 3u64
+    assert npc_next_relationship_stage(2u64) <= 3u64
+    assert npc_next_relationship_stage(3u64) == 3u64
+}
