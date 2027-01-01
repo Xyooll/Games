@@ -56,6 +56,13 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Terrain samples use global world coordinates so chunk partitioning does not alter the generated result.
 - The current world bounds are 4096 × 4096 tiles, partitioned into 16 × 16 tile chunks.
 
+### Deterministic weather foundation
+
+- Local weather is derived from world seed, regional coordinates, day and dimensional layer.
+- Current conditions include clear, wind, fog, rain and storm.
+- Moisture and temperature influence the condition distribution; dry regions favor clear/wind and very moist regions favor rain/storm/fog.
+- The current implementation displays the local condition in the expedition HUD. Weather visuals, movement/combat effects and a time-of-day clock are not yet implemented.
+
 ### Chunk and modification architecture
 
 - Chunk identity, local tile indexing, world bounds and a bounded 3 × 3 active-neighborhood selector are implemented as deterministic helpers.
