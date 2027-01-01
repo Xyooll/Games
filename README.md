@@ -21,13 +21,14 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Biome-derived travelers roam on deterministic local routes; conversation records remain tied to each traveler's stable home identity and three-stage dialogue persists in IndexedDB.
 - Rare biome-named settlement waystations have persistent visit stages and three-stage environmental dialogue stored in IndexedDB.
 - Each successful movement advances the world clock; 24 ticks advance one day, and resting advances to the next day boundary. Dawn, morning, day, dusk and night are derived from the saved tick and shown in the HUD. The clock is appended to the save format so older saves remain readable.
+- The world map now receives phase-specific dawn, morning, day, dusk and night treatments, plus distinct fog, wind, rain and storm presentation classes derived from the local deterministic weather state.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
 - Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
 - Fog and storms strengthen hostile encounters.
 
-The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, full settlement simulation, broader wildlife ecology, full NPC simulation and full quest/content systems remain in development.
+The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, full settlement simulation, broader wildlife ecology, full NPC simulation, full quest/content systems, comprehensive weather effects and autonomous time simulation remain in development. The current map treatments are a visual foundation, not a complete weather or lighting simulation.
 
 ## Technology
 
