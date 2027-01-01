@@ -59,6 +59,41 @@ priv fn wildlife_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> b
     found
 }
 
+/// Resolve a moving animal back to its deterministic home coordinate.
+/// Persistent observation keys must use this identity, not the tile where the
+/// player happened to encounter the animal.
+priv fn wildlife_home_x_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut home = x
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer)
+                && wildlife_position_x(hx,hy,seed,layer,tick)==x
+                && wildlife_position_y(hx,hy,seed,layer,tick)==y { home=hx }
+        }
+    }
+    home
+}
+
+priv fn wildlife_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut home = y
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer)
+                && wildlife_position_x(hx,hy,seed,layer,tick)==x
+                && wildlife_position_y(hx,hy,seed,layer,tick)==y { home=hy }
+        }
+    }
+    home
+}
+
 priv fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let min_x = if x>6u64 { x-1u64 } else { 6u64 }
     let min_y = if y>6u64 { y-1u64 } else { 6u64 }
