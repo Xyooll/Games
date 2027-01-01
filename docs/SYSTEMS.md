@@ -14,7 +14,7 @@ This page is an implementation inventory, not a promise that the complete game i
 |---|---|
 | World generation | Deterministic multi-scale elevation, moisture, temperature, six biome families, region and terrain classification; smooth local detail field for spatially coherent terrain features |
 | World bounds | 4096 × 4096 tile coordinate space; 16 × 16 tiles per chunk |
-| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse; failed ledger reads invalidate the incomplete window and retry on movement instead of being treated as empty data |
+| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse; failed ledger reads invalidate the incomplete window and remain eligible for retry in the same center chunk instead of being treated as empty data |
 | Resource persistence | Atomic per-tile and chunk-local records; lazy migration of older harvest records |
 | Hostile persistence | Coordinate-stable defeated-manifestation records |
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
