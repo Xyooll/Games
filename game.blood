@@ -602,16 +602,7 @@ pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
 }
 /// Whether a persistent campfire occupies a tile in the active chunk window.
 pub fn chunk_window_has_container(s: State, x: u64, y: u64) -> bool {
-    if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
-    else {
-        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
-        let entry = if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
-            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
-            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
-            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
-            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
-        index < 9u64 && chunk_mask_has_slot(entry.containers,chunk_tile_index(x,y))
-    }
+    container_site_at(x,y,s.seed,s.layer)
 }
 
 pub fn chunk_window_has_campfire(s: State, x: u64, y: u64) -> bool {
@@ -1612,6 +1603,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                             let wy = s.y + row - 6u64
                             if wx == s.x && wy == s.y {
                                 v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
+                            } else if chunk_window_has_container(s,wx,wy) {
+                                v.cls_text("span", "tile container", "▣")
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
                             } else {
@@ -1623,7 +1616,14 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                     }
                 }
             }
-            v.cls_text("p", "legend", "◆ You   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+        }
+        if s.container_open {
+            v.cls("section", "container-panel") { v =>
+                v.cls_text("div", "status-heading", "STOREHOUSE")
+                v.cls_text("p", "status-line", "Stored wood: ${s.container_wood} · stone: ${s.container_stone} · food: ${s.container_food}")
+                v.cls_text("p", "hint", "Deposit all or withdraw all. Transfers save before carried totals change.")
+            }
         }
         v.cls("section", "status-panel") { v =>
             v.cls_text("div", "status-heading", "EXPEDITION")
@@ -1660,6 +1660,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                 v.button("gather", "Gather", .Gather, class: "action-button")
                 v.button("attack", "Attack", .Attack, class: "action-button")
                 v.button("craft", "Craft camp", .Craft, class: "action-button")
+                v.button("deposit", "Deposit all", .DepositAll, class: "action-button")
+                v.button("withdraw", "Withdraw all", .WithdrawAll, class: "action-button")
                 v.button("rest", "Rest / recover", .Rest, class: "action-button")
                 v.button("layer", "Cross layer", .SwitchLayer, class: "action-button")
                 v.button("journal", "Journal", .Journal, class: "action-button")
