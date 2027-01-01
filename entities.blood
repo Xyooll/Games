@@ -56,7 +56,7 @@ priv fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tic
 
 priv fn wildlife_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let species = wildlife_species_at(home_x,home_y,seed,layer)
-    let phase = if wildlife_is_active(species,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
+    let phase = if wildlife_travel_active(home_x,home_y,seed,layer,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
     let candidate = if phase==1u64 { if home_y>6u64 { home_y-1u64 } else { home_y } }
         else if phase==3u64 { if home_y<4095u64 { home_y+1u64 } else { home_y } }
         else { home_y }
@@ -181,7 +181,6 @@ priv fn npc_travel_active(home_x: u64, home_y: u64, seed: u64, layer: u64, tick:
 /// coordinate remains the persistent identity regardless of their current tile.
 priv fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
-    let biome = biome_at(home_x,home_y,seed+layer*997u64)
     let phase = if npc_travel_active(home_x,home_y,seed,layer,tick) { (tick/cadence)%5u64 } else { 0u64 }
     let candidate = if phase==2u64 { home_x+1u64 }
         else if phase==4u64 { home_x-1u64 }
@@ -191,8 +190,7 @@ priv fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u6
 
 priv fn npc_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
-    let biome = biome_at(home_x,home_y,seed+layer*997u64)
-    let phase = if npc_schedule_active(biome,tick) { (tick/cadence)%5u64 } else { 0u64 }
+    let phase = if npc_travel_active(home_x,home_y,seed,layer,tick) { (tick/cadence)%5u64 } else { 0u64 }
     let candidate = if phase==1u64 { home_y-1u64 }
         else if phase==3u64 { home_y+1u64 }
         else { home_y }
