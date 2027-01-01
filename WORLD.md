@@ -81,8 +81,8 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - When the player enters a different center chunk, the cache remaps and reuses every overlapping chunk mask. A one-chunk horizontal or vertical shift retains six of nine chunks and requests only the three newly exposed chunks; a diagonal shift retains four and requests five. Larger jumps reload the valid neighborhood.
 - The renderer maps each visible tile to its correct neighborhood slot, including all eight surrounding chunks. Movement, saving, loading and layer/world changes are guarded while newly exposed chunk requests are pending; movement resumes when those requests settle. Failed requests leave the affected mask empty while other chunks remain usable.
 - Each active chunk now also carries a compact deterministic terrain snapshot. Five one-hot bitplanes (water, ground, forest, stone and Echo) encode all 256 base tiles; the renderer reads the cached category by chunk-local slot instead of recalculating terrain for every visible tile. Newly exposed chunks generate their terrain snapshot when entering the active window, while overlapping chunks retain their existing snapshots. The cache is in-memory; deterministic generation remains the source of truth after a chunk is unloaded and later regenerated.
-- The 3 × 3 cache therefore now holds base terrain, resource-edit masks and placed-campfire masks. It does not yet cache entity simulation state or persist containers, NPCs, wildlife or settlement changes; those systems and broader world-edit persistence remain outstanding.
-- Defeated hostile manifestations now have their own persistence model. Campfires now have a coordinate-stable persistence model. Containers, other structures, NPC state, wildlife state, settlement changes and other world changes remain without persistence models.
+- The 3 × 3 cache therefore holds base terrain, resource-edit masks, placed-campfire masks and storehouse-site masks. Entity simulation state is not yet cached.
+- Defeated hostile manifestations now have their own persistence model. Campfires now have a coordinate-stable persistence model. Storehouse inventories, NPC conversations, wildlife observations and settlement visit stages now have coordinate-stable persistence records. Full simulation of those entities and other world changes remains outstanding.
 
 These are implementation milestones, not claims that the complete open-world simulation is finished.
 
@@ -103,7 +103,7 @@ These are implementation milestones, not claims that the complete open-world sim
 - Materials are deducted only after IndexedDB confirms the structure write. Storage/check failures do not consume wood or stone.
 - Chunk loads enumerate resource-edit and structure keys together, then decode them into separate compact bitplanes. The 3×3 cache carries campfire masks alongside terrain and resource edits; overlap reuse preserves both.
 - The map renders a placed campfire with a distinct marker, including when the player occupies its tile.
-- This first structure type is persistent and visible. Container inventories, settlement structures, NPCs and wildlife remain unimplemented.
+- This first structure type is persistent and visible. Storehouse inventories, settlement visit records, NPC conversations and wildlife observations now have persistence foundations; full entity simulation remains unimplemented.
 
 
 ### Persistent storehouses
@@ -130,3 +130,10 @@ These are implementation milestones, not claims that the complete open-world sim
 - Each traveler has a coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
 - Conversation progress is committed before the dialogue stage is applied to game state. A failed storage write does not advance the conversation.
 - This is a persistent encounter/dialogue foundation, not yet a complete NPC simulation. Schedules, movement, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
+
+
+### Persistent settlement waystations
+
+- Rare settlement waystations are deterministic, biome-named anchors placed only on walkable terrain and kept separate from the existing storehouse, wildlife and traveler fixture coordinates.
+- Each anchor has a stable world-seed, dimensional-layer and coordinate identity. Its visit stage is stored in IndexedDB and committed before the corresponding dialogue is shown.
+- Three short visit stages establish a persistent settlement-discovery interaction. This is not yet a full settlement simulation: population, ownership, construction, production, faction control, quests and settlement evolution remain unimplemented.
