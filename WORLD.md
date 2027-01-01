@@ -51,7 +51,7 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 
 ### Procedural geography
 
-- Base geography is sampled from deterministic, multi-scale elevation, moisture and temperature fields.
+- Base geography is sampled from deterministic, multi-scale elevation, moisture and temperature fields. Local terrain features also use a continuous multi-scale detail field rather than independent per-tile coordinate hashing, reducing salt-and-pepper placement while preserving deterministic world-coordinate sampling across chunk boundaries.
 - Six biome families are classified from those fields: grassland, forest, highlands, wetlands, desert and tundra.
 - Terrain samples use global world coordinates so chunk partitioning does not alter the generated result.
 - The current world bounds are 4096 × 4096 tiles, partitioned into 16 × 16 tile chunks.
