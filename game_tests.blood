@@ -929,3 +929,32 @@ test "wildlife activity at a roaming tile resolves the home species" {
     }
     assert found
 }
+
+
+test "wildlife remains at its home site while its species is resting" {
+    let mut found=false
+    for x in 20u64..180u64 {
+        for y in 20u64..180u64 {
+            if wildlife_at(x,y,43u64,2u64) {
+                let species=wildlife_species_at(x,y,43u64,2u64)
+                for hour in 0u64..24u64 {
+                    if !wildlife_is_active(species,hour) {
+                        assert wildlife_position_x(x,y,43u64,2u64,hour)==x
+                        assert wildlife_position_y(x,y,43u64,2u64,hour)==y
+                        found=true
+                    }
+                }
+            }
+        }
+    }
+    assert found
+}
+
+test "wildlife movement is governed by the species activity window" {
+    assert wildlife_is_active(0u64,12u64)
+    assert !wildlife_is_active(0u64,0u64)
+    assert wildlife_is_active(2u64,6u64)
+    assert !wildlife_is_active(2u64,12u64)
+    assert wildlife_is_active(3u64,22u64)
+    assert !wildlife_is_active(3u64,12u64)
+}
