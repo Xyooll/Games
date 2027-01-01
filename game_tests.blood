@@ -58,7 +58,7 @@ test "save normalization prevents unsafe coordinates and invalid progression" {
 }
 
 test "valid save coordinates and progression remain unchanged" {
-    let data = sanitize_save(SaveData {
+    let input = SaveData {
         x: 120u64,
         y: 240u64,
         health: 7u64,
@@ -74,7 +74,6 @@ test "valid save coordinates and progression remain unchanged" {
     assert data.level == 4u64
     assert data.layer == 3u64
 }
-
 test "Echo record keys preserve exact world and layer identity" {
     assert echo_record_key(7u64, 2u64, 100u64, 200u64) == echo_record_key(7u64, 2u64, 100u64, 200u64)
     assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(7u64, 2u64, 101u64, 200u64)
