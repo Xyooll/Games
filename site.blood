@@ -1,0 +1,42 @@
+/// Static browser-site builder for The First Expanse.
+namespace site
+
+priv fn build_site(out_dir: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let site = web.build.Site.new(out_dir)
+    site.clean = true
+    site.runtime_file = "js/blood-boot-prod.min.js"
+
+    let css_url = site.add_asset("styles.css", "styles.css")?
+    let wasm_url = site.add_asset("game.wasm", "target/game.wasm")?
+    let head = web.Head {
+        title: "The First Expanse",
+        description: "A Blood-powered top-down exploration prototype.",
+        color_scheme: "dark",
+        theme_color: "#090d12",
+        styles: [css_url],
+    }
+
+    site.add_page("/", head) { v =>
+        v.main(class: "page") { v =>
+            v.mount(game.app(), src: wasm_url, build_id: "1", boot: .Interact)
+        }
+    }
+
+    let report = site.build()?
+    std.sys.Stdio.write_out(report.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out_dir = if args.len() > 0u64 { args[0].clone() } else { "target/site" }
+        let ok = try { build_site(out_dir)? } catch {
+            e => {
+                std.sys.Stdio.eprintln("site build failed: ${e}")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}
