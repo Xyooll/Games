@@ -159,6 +159,13 @@ test "world edit keys preserve seed layer and exact tile coordinates" {
     assert world_edit_key(3u64, 1u64, 20u64, 30u64) != world_edit_key(3u64, 2u64, 20u64, 30u64)
 }
 
+test "hostile manifestation identities preserve world layer and coordinate" {
+    assert enemy_record_key(5u64, 0u64, 20u64, 30u64) != enemy_record_key(5u64, 0u64, 21u64, 30u64)
+    assert enemy_record_key(5u64, 0u64, 20u64, 30u64) != enemy_record_key(5u64, 0u64, 20u64, 31u64)
+    assert enemy_record_key(5u64, 0u64, 20u64, 30u64) != enemy_record_key(6u64, 0u64, 20u64, 30u64)
+    assert enemy_record_key(5u64, 0u64, 20u64, 30u64) != enemy_record_key(5u64, 1u64, 20u64, 30u64)
+}
+
 test "chunk record keys remain distinct across world and layer boundaries" {
     assert chunk_record_key(5u64, 0u64, 2u64, 3u64) != chunk_record_key(5u64, 0u64, 3u64, 2u64)
     assert chunk_record_key(5u64, 0u64, 2u64, 3u64) != chunk_record_key(6u64, 0u64, 2u64, 3u64)
