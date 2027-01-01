@@ -661,3 +661,27 @@ test "world clock resolves five deterministic day phases" {
     assert world_time_name(23u64) == "Night"
     assert world_time_name(24u64) == "Dawn"
 }
+
+
+// ============================================================================
+// VIEWPORT BOUNDARIES
+// ============================================================================
+test "viewport coordinate mapping is centered and finite at world edges" {
+    assert view_world_coordinate(40u64, 0u64) == 34u64
+    assert view_world_coordinate(40u64, 6u64) == 40u64
+    assert view_world_coordinate(40u64, 12u64) == 46u64
+    assert view_world_coordinate(6u64, 0u64) == 0u64
+    assert view_world_coordinate(6u64, 6u64) == 6u64
+    assert view_world_coordinate(4095u64, 12u64) == 4095u64
+    assert view_world_coordinate(4095u64, 6u64) == 4095u64
+}
+
+test "viewport coordinates never exceed the finite world" {
+    for center in 6u64..4096u64 {
+        for offset in 0u64..13u64 {
+            let coordinate = view_world_coordinate(center, offset)
+            assert coordinate <= 4095u64
+        }
+    }
+}
+
