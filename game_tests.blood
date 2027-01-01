@@ -70,6 +70,14 @@ test "valid save coordinates and progression remain unchanged" {
     assert data.layer == 3u64
 }
 
+test "Echo record keys preserve exact world and layer identity" {
+    assert echo_record_key(7u64, 2u64, 100u64, 200u64) == echo_record_key(7u64, 2u64, 100u64, 200u64)
+    assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(7u64, 2u64, 101u64, 200u64)
+    assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(7u64, 2u64, 100u64, 201u64)
+    assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(7u64, 3u64, 100u64, 200u64)
+    assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(8u64, 2u64, 100u64, 200u64)
+}
+
 test "chunk identity is stable within a chunk and changes across chunks" {
     assert chunk_seed(16u64, 32u64, 9u64) == chunk_seed(31u64, 47u64, 9u64)
     assert chunk_seed(16u64, 32u64, 9u64) != chunk_seed(32u64, 16u64, 9u64)
