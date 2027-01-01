@@ -61,7 +61,7 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Local weather is derived from world seed, regional coordinates, day and dimensional layer.
 - Current conditions include clear, wind, fog, rain and storm.
 - Moisture and temperature influence the condition distribution; dry regions favor clear/wind and very moist regions favor rain/storm/fog.
-- The current implementation displays the local condition in the expedition HUD. Fog and storms add one health point to hostile manifestations when they emerge. The saved movement-driven world clock also resolves dawn, morning, day, dusk and night phases in the HUD. Weather visuals, weather-driven movement effects and phase-specific creature schedules are not yet implemented.
+- The current implementation displays the local condition in the expedition HUD. Fog and storms add one health point to hostile manifestations when they emerge. The saved movement-driven world clock also resolves dawn, morning, day, dusk and night phases in the HUD. Weather visuals and phase-specific creature schedules remain incomplete. Severe storms now make successful travel consume an additional world tick, with the day counter recalculated from the resulting saved tick total.
 
 ### Chunk and modification architecture
 
