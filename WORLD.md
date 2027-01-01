@@ -157,3 +157,10 @@ These are implementation milestones, not claims that the complete open-world sim
 - The renderer and interaction system resolve travelers at their current world-tick position.
 - Encounter lookup resolves the moving position back to the stable home coordinate, so IndexedDB conversation identity and biome-derived title do not change as the traveler moves.
 - This is local deterministic movement only. Schedules, needs, faction relationships, settlement ownership, branching quests, companions and off-screen simulation remain unimplemented.
+
+
+### Movement-driven day phases
+
+- The saved 24-tick world day is divided into five deterministic phases: dawn, morning, day, dusk and night.
+- The current phase is derived directly from the persisted world tick and displayed in the expedition status panel. It therefore survives save/load without a separate phase record.
+- Rest advances to the next day boundary, returning the phase to dawn. This is a textual time-of-day indicator; lighting, sky transitions and phase-specific creature schedules are not implemented.
