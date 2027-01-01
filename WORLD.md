@@ -104,3 +104,13 @@ These are implementation milestones, not claims that the complete open-world sim
 - Chunk loads enumerate resource-edit and structure keys together, then decode them into separate compact bitplanes. The 3×3 cache carries campfire masks alongside terrain and resource edits; overlap reuse preserves both.
 - The map renders a placed campfire with a distinct marker, including when the player occupies its tile.
 - This first structure type is persistent and visible. Container inventories, settlement structures, NPCs and wildlife remain unimplemented.
+
+
+### Persistent storehouses
+
+- Storehouses are sparse deterministic fixtures derived from world seed, layer and world coordinates; the same world regenerates the same locations.
+- A storehouse is interactable when the player occupies its tile. Its inventory is stored in IndexedDB under the owning chunk's typed container record.
+- Inventory currently tracks wood, stone and food. Opening a never-used storehouse yields an empty inventory; no record is written until a transfer occurs.
+- Deposit-all and withdraw-all use a write-before-apply transaction: player and container balances update in game state only after the IndexedDB write succeeds. Failed writes leave carried and stored balances unchanged.
+- Movement closes the active storehouse panel; world/layer changes and save/load are blocked while a container operation is pending.
+- Container location masks are decoded in the chunk snapshot; visible storehouse sites are deterministically regenerated from the world seed.
