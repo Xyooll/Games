@@ -126,8 +126,10 @@ These are implementation milestones, not claims that the complete open-world sim
 
 ### Persistent NPC encounters
 
-- Deterministic traveler sites are derived from world seed, dimensional layer and coordinates; their archetype/title is selected from the local biome.
-- Each traveler has a coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
+- Deterministic traveler home sites are derived from world seed, dimensional layer and coordinates; their archetype/title is selected from the home biome.
+- Travelers follow a compact five-position local route on species-like coordinate-derived cadence. Movement is deterministic from world tick and does not require per-frame persistence.
+- The current encounter position is resolved back to its stable home coordinate before the conversation key is read or written. Conversation progress therefore follows the traveler rather than the tile currently occupied.
+- Each traveler has a home-coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
 - Conversation progress is committed before the dialogue stage is applied to game state. A failed storage write does not advance the conversation.
 - This is a persistent encounter/dialogue foundation, not yet a complete NPC simulation. Schedules, movement, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
 
@@ -146,3 +148,12 @@ These are implementation milestones, not claims that the complete open-world sim
 - The world tick is included in save data. Older saves without this appended field load with tick zero.
 - Wildlife movement is derived from seed, layer, home coordinate, species and world tick, so it requires no per-frame writes and reproduces after reload.
 - This is a lightweight local behavior foundation, not full ecology: feeding, herding, breeding, hunting, territory and off-screen population simulation remain unimplemented.
+
+
+### Local traveler movement
+
+- Traveler fixtures now move around their deterministic home sites on a five-position route. Their cadence varies by home coordinate, world seed and dimensional layer.
+- Each candidate position is checked against walkable terrain; a blocked step returns the traveler to its home coordinate.
+- The renderer and interaction system resolve travelers at their current world-tick position.
+- Encounter lookup resolves the moving position back to the stable home coordinate, so IndexedDB conversation identity and biome-derived title do not change as the traveler moves.
+- This is local deterministic movement only. Schedules, needs, faction relationships, settlement ownership, branching quests, companions and off-screen simulation remain unimplemented.
