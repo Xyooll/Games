@@ -1,0 +1,19 @@
+/// Regression tests for deterministic world terrain.
+namespace game
+
+test "terrain output is deterministic for a fixed seed" {
+    assert terrain_at(37u64, 91u64, 42u64) == 4u64
+    assert terrain_at(37u64, 91u64, 42u64) == terrain_at(37u64, 91u64, 42u64)
+}
+
+test "changing the world seed can change terrain" {
+    assert terrain_at(0u64, 0u64, 1u64) != terrain_at(0u64, 0u64, 3u64)
+}
+
+test "terrain categories remain in the supported range" {
+    for x in 0u64..256u64 {
+        for y in 0u64..256u64 {
+            assert terrain_at(x, y, 7u64) <= 4u64
+        }
+    }
+}
