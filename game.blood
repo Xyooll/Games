@@ -114,6 +114,8 @@ pub struct State {
     pub pending_enemy_key: str = ""
     pub wildlife_pending: bool = false
     pub wildlife_seen: bool = false
+    pub wildlife_species: u64 = 0u64
+    pub pending_wildlife_species: u64 = 0u64
     pub pending_wildlife_key: str = ""
     pub npc_pending: bool = false
     pub npc_stage: u64 = 0u64
