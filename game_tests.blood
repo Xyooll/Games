@@ -346,15 +346,15 @@ test "moving the chunk window one tile east reuses six overlapping chunks" {
 
 test "chunk window mask selection preserves each cache slot" {
     let data = ChunkWindowData {
-        m0: ChunkEditMask { a: 10u64 },
-        m1: ChunkEditMask { a: 11u64 },
-        m2: ChunkEditMask { a: 12u64 },
-        m3: ChunkEditMask { a: 13u64 },
-        m4: ChunkEditMask { a: 14u64 },
-        m5: ChunkEditMask { a: 15u64 },
-        m6: ChunkEditMask { a: 16u64 },
-        m7: ChunkEditMask { a: 17u64 },
-        m8: ChunkEditMask { a: 18u64 }
+        m0: ChunkEditMask { a: 10u64, b: 0u64, c: 0u64, d: 0u64 },
+        m1: ChunkEditMask { a: 11u64, b: 0u64, c: 0u64, d: 0u64 },
+        m2: ChunkEditMask { a: 12u64, b: 0u64, c: 0u64, d: 0u64 },
+        m3: ChunkEditMask { a: 13u64, b: 0u64, c: 0u64, d: 0u64 },
+        m4: ChunkEditMask { a: 14u64, b: 0u64, c: 0u64, d: 0u64 },
+        m5: ChunkEditMask { a: 15u64, b: 0u64, c: 0u64, d: 0u64 },
+        m6: ChunkEditMask { a: 16u64, b: 0u64, c: 0u64, d: 0u64 },
+        m7: ChunkEditMask { a: 17u64, b: 0u64, c: 0u64, d: 0u64 },
+        m8: ChunkEditMask { a: 18u64, b: 0u64, c: 0u64, d: 0u64 }
     }
     assert chunk_window_mask(data,0u64).a == 10u64
     assert chunk_window_mask(data,4u64).a == 14u64
