@@ -313,3 +313,23 @@ test "chunk edit key decoding reconstructs sparse tile slots" {
     assert chunk_edit_mask_has(mask.d, 63u64)
     assert !chunk_edit_mask_has(mask.c, 0u64)
 }
+
+test "3x3 chunk window indexing covers every neighborhood slot" {
+    assert chunk_window_index(4u64,4u64,5u64,5u64) == 0u64
+    assert chunk_window_index(5u64,4u64,5u64,5u64) == 1u64
+    assert chunk_window_index(6u64,4u64,5u64,5u64) == 2u64
+    assert chunk_window_index(4u64,5u64,5u64,5u64) == 3u64
+    assert chunk_window_index(5u64,5u64,5u64,5u64) == 4u64
+    assert chunk_window_index(6u64,5u64,5u64,5u64) == 5u64
+    assert chunk_window_index(4u64,6u64,5u64,5u64) == 6u64
+    assert chunk_window_index(5u64,6u64,5u64,5u64) == 7u64
+    assert chunk_window_index(6u64,6u64,5u64,5u64) == 8u64
+    assert chunk_window_index(3u64,3u64,5u64,5u64) == 9u64
+}
+
+test "3x3 chunk window indexing remains valid at the world origin" {
+    assert chunk_window_index(0u64,0u64,0u64,0u64) == 4u64
+    assert chunk_window_index(1u64,0u64,0u64,0u64) == 5u64
+    assert chunk_window_index(0u64,1u64,0u64,0u64) == 7u64
+    assert chunk_window_index(1u64,1u64,0u64,0u64) == 8u64
+}
