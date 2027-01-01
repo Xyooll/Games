@@ -84,9 +84,9 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
-        s.message = "Wait for the current chunk or world-object record to finish."
-    } else if s.enemy_check_pending || s.enemy_record_pending || io_pending(s) {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || s.echo_check_pending || io_pending(s) {
+        s.message = "Wait for the current chunk, world-object, or save operation to finish."
+    } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation or save operation to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
@@ -312,7 +312,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need food or a campfire beneath you to recover." }
         },
         .SwitchLayer => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
                 let next_layer = (s.layer + 1u64) % 5u64
