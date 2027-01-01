@@ -12,6 +12,7 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Echo discoveries, essence, journal entries and layer-crossing progression.
 - Hostile encounters with health, attack and experience progression.
 - Defeated hostile manifestations persist by world seed, dimensional layer and coordinate; revisiting a defeated site does not respawn that manifestation.
+- Resource changes are recorded atomically in per-tile and chunk-local IndexedDB ledgers, preparing persistent edits for chunk-scoped loading.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
@@ -60,7 +61,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Development completion gate
 
-The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming; persistent terrain edits with visual reconstruction, structures and settlement changes; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
+The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with chunk-ledger loading and visible edit reconstruction; structures and settlement changes; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
 
 ## Mythology foundation
 
