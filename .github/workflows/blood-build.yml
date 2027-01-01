@@ -1,20 +1,31 @@
 name: Blood browser build
 
 on:
-  # Manual release only: development commits must not consume Actions runs.
+  # One-time validation trigger; normal development commits do not start Actions.
+  push:
+    branches:
+      - main
+    paths:
+      - .github/validation/first-expanse-once.txt
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to GitHub Pages (leave false for validation only)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out source
+      - name: Check out development source
         uses: actions/checkout@v4
+        with:
+          ref: development/full-game
 
       - name: Install native and WebAssembly toolchain
         run: |
@@ -54,9 +65,13 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy == true
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
