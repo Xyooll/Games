@@ -101,6 +101,7 @@ pub struct State {
     pub xp: u64 = 0u64
     pub level: u64 = 1u64
     pub day: u64 = 1u64
+    pub world_ticks: u64 = 0u64
     pub layer: u64 = 0u64
     pub enemy_hp: u64 = 0u64
     pub enemy_check_pending: bool = false
@@ -152,6 +153,7 @@ pub struct SaveData {
     pub xp: u64 = 0u64
     pub level: u64 = 1u64
     pub day: u64 = 1u64
+    pub world_ticks: u64 = 0u64
     pub layer: u64 = 0u64
     pub essence: u64 = 0u64
 }
@@ -670,6 +672,60 @@ pub fn wildlife_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
         && (x*89u64+y*131u64+seed*23u64+layer*41u64)%97u64==0u64
 }
 
+/// Each deterministic home site follows a compact five-position grazing loop.
+pub fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let species = wildlife_species_at(home_x,home_y,seed,layer)
+    let phase = (tick/(species+2u64))%5u64
+    if phase==2u64 { home_x+1u64 }
+    else if phase==4u64 { if home_x>6u64 { home_x-1u64 } else { home_x } }
+    else { home_x }
+}
+
+pub fn wildlife_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let species = wildlife_species_at(home_x,home_y,seed,layer)
+    let phase = (tick/(species+2u64))%5u64
+    if phase==1u64 { if home_y>6u64 { home_y-1u64 } else { home_y } }
+    else if phase==3u64 { home_y+1u64 }
+    else { home_y }
+}
+
+pub fn wildlife_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut found = false
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer) {
+                let px = wildlife_position_x(hx,hy,seed,layer,tick)
+                let py = wildlife_position_y(hx,hy,seed,layer,tick)
+                let safe = if walkable(terrain_at(px,py,seed+layer*997u64)) { true } else { px==hx && py==hy }
+                if px==x && py==y && safe { found = true }
+            }
+        }
+    }
+    found
+}
+
+pub fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut species = 0u64
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer) {
+                let px = wildlife_position_x(hx,hy,seed,layer,tick)
+                let py = wildlife_position_y(hx,hy,seed,layer,tick)
+                if px==x && py==y { species=wildlife_species_at(hx,hy,seed,layer) }
+            }
+        }
+    }
+    species
+}
+
 pub fn wildlife_name(kind: u64) -> str {
     if kind==0u64 { "Mossback grazer" }
     else if kind==1u64 { "Glasswing hare" }
@@ -917,6 +973,8 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
         s.y = ny
+        s.world_ticks += 1u64
+        if s.world_ticks % 24u64 == 0u64 { s.day += 1u64 }
         s.container_open = false
         s.enemy_hp = 0u64
         if enemy_at(nx, ny, s.seed, s.layer) {
@@ -969,6 +1027,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.xp = 0u64
             s.level = 1u64
             s.day = 1u64
+            s.world_ticks = 0u64
             s.layer = 0u64
             s.enemy_hp = 0u64
             s.chunk_window_loaded = false
@@ -1046,7 +1105,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 s.message = "The settlement visit record is still being saved."
             } else if s.wildlife_pending {
                 s.message = "The wildlife observation is still being saved."
-            } else if wildlife_at(s.x,s.y,s.seed,s.layer) {
+            } else if wildlife_roams_to(s.x,s.y,s.seed,s.layer,s.world_ticks) {
                 if s.wildlife_pending || s.enemy_check_pending || s.enemy_record_pending || s.container_pending {
                     s.message = "Wait for the current encounter record to finish."
                 } else {
@@ -1106,6 +1165,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if s.campfires > 0u64 {
                 s.health = s.max_health
                 s.day += 1u64
+                s.world_ticks += 24u64
                 s.message = "You rest at your camp. A new day begins."
             } else if s.food > 0u64 {
                 s.food -= 1u64
@@ -1386,6 +1446,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.xp)
             w.u64(s.level)
             w.u64(s.day)
+            w.u64(s.world_ticks)
             w.u64(s.layer)
             w.u64(s.essence)
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
@@ -1620,6 +1681,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.xp = data.xp
             s.level = data.level
             s.day = data.day
+            s.world_ticks = data.world_ticks
             s.layer = data.layer
             s.world_edits = 0u64
             s.essence = data.essence
@@ -1826,6 +1888,7 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     xp: r.u64() ?? 0u64,
                     level: r.u64() ?? 1u64,
                     day: r.u64() ?? 1u64,
+                    world_ticks: r.u64() ?? 0u64,
                     layer: r.u64() ?? 0u64,
                     essence: r.u64() ?? 0u64,
                 })
@@ -1857,7 +1920,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                                 v.cls_text("span", "tile settlement", "⌂")
                             } else if npc_at(wx,wy,s.seed,s.layer) {
                                 v.cls_text("span", "tile npc", "♙")
-                            } else if wildlife_at(wx,wy,s.seed,s.layer) {
+                            } else if wildlife_roams_to(wx,wy,s.seed,s.layer,s.world_ticks) {
                                 v.cls_text("span", "tile wildlife", "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
@@ -1881,12 +1944,12 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         }
         v.cls("section", "status-panel") { v =>
             v.cls_text("div", "status-heading", "EXPEDITION")
-            v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed}")
+            v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed} · World tick: ${s.world_ticks}")
             v.cls_text("p", "status-line", "Weather: ${weather_name(weather_at(s.x, s.y, s.seed, s.day, s.layer))}")
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
-            if s.wildlife_seen { v.cls_text("p", "status-line", "Field observation: ${wildlife_name(wildlife_species_at(s.x,s.y,s.seed,s.layer))}") }
+            if s.wildlife_seen { v.cls_text("p", "status-line", "Field observation: ${wildlife_name(wildlife_species_roaming_at(s.x,s.y,s.seed,s.layer,s.world_ticks))}") }
             if s.enemy_hp > 0u64 { v.cls_text("p", "danger-line", "HOSTILE PRESENCE · Vitality ${s.enemy_hp}") }
             v.cls_text("p", "hint", s.message)
         }
