@@ -14,6 +14,7 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Defeated hostile manifestations persist by world seed, dimensional layer and coordinate; revisiting a defeated site does not respawn that manifestation.
 - Resource changes are recorded atomically in per-tile and chunk-local IndexedDB ledgers, with lazy migration of older harvest records.
 - Deterministic chunk-local tile sampling reproduces the same base terrain as world-coordinate generation.
+- A player-centered chunk edit cache loads up to 256 persisted tile slots from IndexedDB, packs them into four 64-bit masks, and renders harvested resources as depleted ground; movement waits for the local chunk edit index when crossing chunk boundaries.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
