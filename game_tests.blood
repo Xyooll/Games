@@ -299,3 +299,17 @@ test "chunk edit mask insertion is idempotent at word boundaries" {
     assert !chunk_edit_mask_has(high, 62u64)
     assert !chunk_edit_mask_has(0u64, 64u64)
 }
+
+test "chunk edit key decoding reconstructs sparse tile slots" {
+    let keys = Vec.with_capacity<str>(4u64)
+    keys.push("7:0:chunk-edit:2:4:0")
+    keys.push("7:0:chunk-edit:2:4:63")
+    keys.push("7:0:chunk-edit:2:4:64")
+    keys.push("7:0:chunk-edit:2:4:255")
+    let mask = chunk_edit_mask_from_keys(keys)
+    assert chunk_edit_mask_has(mask.a, 0u64)
+    assert chunk_edit_mask_has(mask.a, 63u64)
+    assert chunk_edit_mask_has(mask.b, 0u64)
+    assert chunk_edit_mask_has(mask.d, 63u64)
+    assert !chunk_edit_mask_has(mask.c, 0u64)
+}
