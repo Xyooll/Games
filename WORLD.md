@@ -69,10 +69,12 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Resource harvesting writes an exact world/layer/coordinate edit record to IndexedDB before granting the resource. Successful harvests increment the in-memory edit count.
 - A previously recorded resource edit prevents that resource from being harvested again in the same world and layer.
 - Echo discoveries are stored independently using exact world, layer and coordinate keys.
+- Hostile manifestations use stable world/layer/coordinate identities. Their defeat is written to IndexedDB before experience is awarded; revisiting the same coordinate in that world layer checks the record and does not respawn a defeated manifestation.
+- Manifestation checks and defeat writes are asynchronous and block movement/world switching/save operations while the record is in flight. If storage fails, the game avoids awarding experience for an unpersisted defeat.
 - The field journal can enumerate edit keys for the current world/layer using the pinned IndexedDB prefix-key API (maximum 4,096 keys per request) and display the synchronized count. This is an index/count view only; it does not yet reconstruct edited tiles into the renderer.
 - The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler. The pinned `blood-web` IndexedDB API also exposes prefix key enumeration (`idb_keys`, capped at 4,096 results per request), which can support batched discovery of persisted edits; it is not yet wired into rendering.
 - Persisted resource edits currently enforce harvesting state, but the renderer does not yet overlay depleted tiles when drawing the map.
-- Structures, containers, defeated entities and other world changes do not yet have their own persistence models.
+- Defeated hostile manifestations now have their own persistence model. Structures, containers, NPC state, wildlife state, settlement changes and other world changes do not yet have persistence models.
 
 These are implementation milestones, not claims that the complete open-world simulation is finished.
 
