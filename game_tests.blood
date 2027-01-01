@@ -573,3 +573,14 @@ test "world tick day cadence is twenty four movements" {
     assert 24u64 % 24u64 == 0u64
     assert 48u64 % 24u64 == 0u64
 }
+
+test "older saves retain their saved day when world tick field is absent" {
+    let data = sanitize_save(SaveData { day: 7u64, world_ticks: 0u64 })
+    assert data.day == 7u64
+    assert data.world_ticks == 144u64
+}
+
+test "wildlife roaming positions remain inside world bounds" {
+    assert wildlife_position_x(4095u64,100u64,3u64,0u64,4u64) == 4095u64
+    assert wildlife_position_y(100u64,4095u64,3u64,0u64,12u64) == 4095u64
+}
