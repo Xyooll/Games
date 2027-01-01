@@ -279,7 +279,7 @@ test "chunk-local tile slots map their corners correctly" {
     assert chunk_tile_at(2u64, 4u64, 256u64, 3u64, 0u64) == 0u64
 }
 
-test "chunk edit masks address all four 64-tile words" {
+test "chunk edit masks address both ends of a 64-tile word" {
     let a = chunk_edit_mask_add(0u64, 0u64)
     let b = chunk_edit_mask_add(0u64, 63u64)
     let c = chunk_edit_mask_add(0u64, 0u64)
