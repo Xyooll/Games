@@ -112,6 +112,24 @@ priv fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick:
     species
 }
 
+/// Species-specific activity windows use the saved 24-tick world day.
+/// These are presentation/simulation states only; they do not alter population,
+/// survival, or player resources.
+priv fn wildlife_is_active(kind: u64, hour: u64) -> bool {
+    let h = hour % 24u64
+    if kind == 0u64 || kind == 1u64 {
+        h >= 5u64 && h < 19u64
+    } else if kind == 2u64 {
+        (h >= 4u64 && h < 8u64) || (h >= 17u64 && h < 22u64)
+    } else {
+        h >= 19u64 || h < 5u64
+    }
+}
+
+priv fn wildlife_activity_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    wildlife_is_active(wildlife_species_roaming_at(x,y,seed,layer,tick),tick)
+}
+
 priv fn wildlife_name(kind: u64) -> str {
     if kind==0u64 { "Mossback grazer" }
     else if kind==1u64 { "Glasswing hare" }
