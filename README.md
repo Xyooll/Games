@@ -19,13 +19,14 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Sparse deterministic storehouses appear on walkable terrain. Their wood, stone and food inventories persist in IndexedDB, with transactional deposit-all and withdraw-all operations.
 - Deterministic wildlife sites use biome-sensitive species identities. Field observations persist by world seed, layer and coordinate; revisiting an observed site does not duplicate the record.
 - Biome-derived travelers have persistent coordinate identities and three-stage conversations stored in IndexedDB.
+- Rare biome-named settlement waystations have persistent visit stages and three-stage environmental dialogue stored in IndexedDB.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
 - Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
 - Fog and storms strengthen hostile encounters.
 
-The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, settlement persistence, full wildlife simulation, full NPC simulation and full quest/content systems remain in development.
+The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, full settlement simulation, wildlife movement and behavior, full NPC simulation and full quest/content systems remain in development.
 
 ## Technology
 
@@ -67,7 +68,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Development completion gate
 
-The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with seamless terrain blending; settlement changes and richer entity state; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
+The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with seamless terrain blending; full settlement simulation and richer entity state; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
 
 ## Mythology foundation
 
@@ -88,3 +89,4 @@ See [WORLD.md](WORLD.md) for the current canon and open design questions.
 This is a separate game project. It does not share the Xyool RPG's characters, world, progression or architecture unless that is explicitly approved later.
 
 - Added deterministic storehouse sites with persistent wood/stone/food inventories and transactional deposit/withdraw-all controls.
+- Added rare deterministic settlement waystations with persistent visit stages and three-stage dialogue; this is a discovery foundation, not a settlement economy or construction system.
