@@ -1105,3 +1105,38 @@ test "ordinary movement advances the day at the exact 24 tick boundary" {
     assert ticks == 24u64
     assert 1u64 + ticks / 24u64 == 2u64
 }
+
+ 
+// ============================================================================
+// WEATHER-RESPONSIVE ENTITY ROUTINES
+// ============================================================================
+test "travelers shelter at home during a severe storm" {
+    let x = 120u64
+    let y = 240u64
+    let seed = 17u64
+    let layer = 0u64
+    let hour = 12u64
+    let tick = 3u64 * 24u64 + hour
+    assert weather_at(x,y,seed,4u64,layer) == 4u64
+    assert npc_schedule_active(biome_at(x,y,seed+layer*997u64),hour)
+    assert !npc_travel_active(x,y,seed,layer,tick)
+    assert npc_position_x(x,y,seed,layer,tick) == x
+    assert npc_position_y(x,y,seed,layer,tick) == y
+}
+
+test "wildlife shelters at home during a severe storm despite its active period" {
+    let x = 120u64
+    let y = 240u64
+    let seed = 17u64
+    let layer = 0u64
+    let species = wildlife_species_at(x,y,seed,layer)
+    let hour = if species==0u64 || species==1u64 { 12u64 }
+        else if species==2u64 { 6u64 }
+        else { 22u64 }
+    let tick = 3u64 * 24u64 + hour
+    assert weather_at(x,y,seed,4u64,layer) == 4u64
+    assert wildlife_is_active(species,hour)
+    assert !wildlife_travel_active(x,y,seed,layer,tick)
+    assert wildlife_position_x(x,y,seed,layer,tick) == x
+    assert wildlife_position_y(x,y,seed,layer,tick) == y
+}
