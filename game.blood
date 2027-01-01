@@ -183,6 +183,20 @@ pub fn chunk_is_active(cx: u64, cy: u64, player_x: u64, player_y: u64) -> bool {
     chunk_is_in_world(cx, cy) && dx <= 1u64 && dy <= 1u64
 }
 
+/// Slot of a chunk inside a player-centered 3×3 cache; 9 means outside.
+pub fn chunk_window_index(cx: u64, cy: u64, center_x: u64, center_y: u64) -> u64 {
+    if cx == center_x && cy == center_y { 4u64 }
+    else if cx + 1u64 == center_x && cy + 1u64 == center_y { 0u64 }
+    else if cx == center_x && cy + 1u64 == center_y { 1u64 }
+    else if cx == center_x + 1u64 && cy + 1u64 == center_y { 2u64 }
+    else if cx + 1u64 == center_x && cy == center_y { 3u64 }
+    else if cx == center_x + 1u64 && cy == center_y { 5u64 }
+    else if cx + 1u64 == center_x && cy == center_y + 1u64 { 6u64 }
+    else if cx == center_x && cy == center_y + 1u64 { 7u64 }
+    else if cx == center_x + 1u64 && cy == center_y + 1u64 { 8u64 }
+    else { 9u64 }
+}
+
 /// Stable per-world, per-layer chunk storage identity.
 pub fn chunk_record_key(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
     "${seed}:${layer}:chunk:${cx}:${cy}"
@@ -276,18 +290,7 @@ priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
     if s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
         let cx = chunk_x(x)
         let cy = chunk_y(y)
-        let dx = if cx >= s.chunk_window_x { cx - s.chunk_window_x } else { 9u64 }
-        let dy = if cy >= s.chunk_window_y { cy - s.chunk_window_y } else { 9u64 }
-        let index = if dx == 0u64 && dy == 0u64 { 4u64 }
-            else if dx == 0u64 && dy == 1u64 { 7u64 }
-            else if dx == 1u64 && dy == 0u64 { 5u64 }
-            else if dx == 1u64 && dy == 1u64 { 8u64 }
-            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y { 3u64 }
-            else if s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y && cx == s.chunk_window_x { 1u64 }
-            else if s.chunk_window_x > 0u64 && s.chunk_window_y > 0u64 && cx + 1u64 == s.chunk_window_x && cy + 1u64 == s.chunk_window_y { 0u64 }
-            else if cx == s.chunk_window_x + 1u64 && s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y { 2u64 }
-            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y + 1u64 { 6u64 }
-            else { 9u64 }
+        let index = chunk_window_index(cx, cy, s.chunk_window_x, s.chunk_window_y)
         let slot = chunk_tile_index(x,y)
         let mut mask = if index == 0u64 { s.chunk_window_0 }
             else if index == 1u64 { s.chunk_window_1 }
@@ -392,18 +395,7 @@ pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
         let cx = chunk_x(x)
         let cy = chunk_y(y)
         let slot = chunk_tile_index(x,y)
-        let dx = if cx >= s.chunk_window_x { cx - s.chunk_window_x } else { 9u64 }
-        let dy = if cy >= s.chunk_window_y { cy - s.chunk_window_y } else { 9u64 }
-        let index = if dx == 0u64 && dy == 0u64 { 4u64 }
-            else if dx == 0u64 && dy == 1u64 { 7u64 }
-            else if dx == 1u64 && dy == 0u64 { 5u64 }
-            else if dx == 1u64 && dy == 1u64 { 8u64 }
-            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y { 3u64 }
-            else if s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y && cx == s.chunk_window_x { 1u64 }
-            else if s.chunk_window_x > 0u64 && s.chunk_window_y > 0u64 && cx + 1u64 == s.chunk_window_x && cy + 1u64 == s.chunk_window_y { 0u64 }
-            else if cx == s.chunk_window_x + 1u64 && s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y { 2u64 }
-            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y + 1u64 { 6u64 }
-            else { 9u64 }
+        let index = chunk_window_index(cx, cy, s.chunk_window_x, s.chunk_window_y)
         let mask = if index == 0u64 { s.chunk_window_0 }
             else if index == 1u64 { s.chunk_window_1 }
             else if index == 2u64 { s.chunk_window_2 }
@@ -662,6 +654,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.layer = 0u64
             s.enemy_hp = 0u64
             s.chunk_cache_loaded = false
+            s.chunk_window_loaded = false
             s.chunk_edit_mask_a = 0u64
             s.chunk_edit_mask_b = 0u64
             s.chunk_edit_mask_c = 0u64
@@ -999,6 +992,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.enemy_hp = 0u64
             s.chunk_load_pending = false
             s.chunk_cache_loaded = false
+            s.chunk_window_loaded = false
+            s.chunk_window_loaded = false
             s.chunk_edit_mask_a = 0u64
             s.chunk_edit_mask_b = 0u64
             s.chunk_edit_mask_c = 0u64
