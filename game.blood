@@ -105,6 +105,8 @@ pub struct State {
     pub level: u64 = 1u64
     pub day: u64 = 1u64
     pub world_ticks: u64 = 0u64
+    pub save_pending: bool = false
+    pub load_pending: bool = false
     pub layer: u64 = 0u64
     pub enemy_hp: u64 = 0u64
     pub enemy_check_pending: bool = false
