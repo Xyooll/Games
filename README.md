@@ -91,11 +91,12 @@ This is a separate game project. It does not share the Xyool RPG's characters, w
 
 ## Repository guide
 
-- `game.blood` — current consolidated Blood game implementation.
+- `game.blood` — core game state and data contracts.
+- `world.blood`, `environment.blood`, `chunks.blood`, `entities.blood`, `gameplay.blood`, `presentation.blood` — modular Blood game systems.
 - `game_tests.blood` — Blood regression tests.
 - `site.blood` and `styles.css` — static browser shell.
 - `package.blood` — pinned toolchain and dependencies.
 - `WORLD.md` — authoritative world canon and implementation mapping.
 - [Documentation index](docs/README.md) — architecture, development workflow and system status.
 
-The game logic is currently consolidated in `game.blood`. The architecture guide records the intended subsystem boundaries and the conditions required before safely splitting it into Blood modules.
+The game logic is split across seven Blood source files sharing the `game` namespace. The package manifest keeps the existing `.` source root and `site.main` entry point. See [the architecture guide](docs/ARCHITECTURE.md) for module ownership. The modular source has not yet been compiler-verified with the pinned toolchain.
