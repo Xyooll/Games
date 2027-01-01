@@ -794,3 +794,18 @@ test "layer arrival selects a minimum Manhattan-distance walkable tile" {
         }
     }
 }
+
+
+test "rest is blocked while any world persistence operation is pending" {
+    assert !rest_is_blocked(State {})
+    assert rest_is_blocked(State { echo_check_pending:true })
+    assert rest_is_blocked(State { edit_check_pending:true })
+    assert rest_is_blocked(State { chunk_load_pending:true })
+    assert rest_is_blocked(State { enemy_check_pending:true })
+    assert rest_is_blocked(State { enemy_record_pending:true })
+    assert rest_is_blocked(State { campfire_pending:true })
+    assert rest_is_blocked(State { container_pending:true })
+    assert rest_is_blocked(State { wildlife_pending:true })
+    assert rest_is_blocked(State { npc_pending:true })
+    assert rest_is_blocked(State { settlement_pending:true })
+}
