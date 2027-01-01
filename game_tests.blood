@@ -831,3 +831,23 @@ test "experience below the next threshold accumulates without a level-up" {
     assert s.max_health == 12u64
     assert s.health == 6u64
 }
+
+
+// ============================================================================
+// DAY PHASE AND WEATHER PRESENTATION
+// ============================================================================
+test "world grid classes cover every day phase" {
+    assert world_grid_class(0u64,0u64) == "world-grid phase-dawn weather-clear"
+    assert world_grid_class(4u64,0u64) == "world-grid phase-morning weather-clear"
+    assert world_grid_class(8u64,0u64) == "world-grid phase-day weather-clear"
+    assert world_grid_class(16u64,0u64) == "world-grid phase-dusk weather-clear"
+    assert world_grid_class(20u64,0u64) == "world-grid phase-night weather-clear"
+}
+
+test "world grid classes cover all deterministic weather states" {
+    assert world_grid_class(8u64,0u64) == "world-grid phase-day weather-clear"
+    assert world_grid_class(8u64,1u64) == "world-grid phase-day weather-wind"
+    assert world_grid_class(8u64,2u64) == "world-grid phase-day weather-fog"
+    assert world_grid_class(8u64,3u64) == "world-grid phase-day weather-rain"
+    assert world_grid_class(8u64,4u64) == "world-grid phase-day weather-storm"
+}
