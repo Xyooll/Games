@@ -66,7 +66,9 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 ### Chunk and modification architecture
 
 - Chunk identity, local tile indexing, world bounds and a bounded 3 × 3 active-neighborhood selector are implemented as deterministic helpers.
-- Resource harvesting writes an exact world/layer/coordinate edit record to IndexedDB before granting the resource. Successful harvests increment the in-memory edit count.
+- Resource harvesting writes both an exact world/layer/coordinate record and a chunk-local edit record in one atomic IndexedDB batch before granting the resource. Successful harvests increment the in-memory edit count.
+- Existing harvest records from earlier builds are lazily copied into the chunk-local index when the player next attempts to gather at an already-harvested location.
+- `chunk_tile_at` maps a row-major 16×16 slot to world coordinates and samples the same deterministic terrain function used by the non-chunk world view.
 - A previously recorded resource edit prevents that resource from being harvested again in the same world and layer.
 - Echo discoveries are stored independently using exact world, layer and coordinate keys.
 - Hostile manifestations use stable world/layer/coordinate identities. Their defeat is written to IndexedDB before experience is awarded; revisiting the same coordinate in that world layer checks the record and does not respawn a defeated manifestation.
