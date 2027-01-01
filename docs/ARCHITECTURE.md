@@ -4,7 +4,7 @@
 
 The game is a browser-based, top-down 2D adventure. Simulation and game logic are written in Blood and exposed through the pinned `blood-web` runtime as a WebAssembly island. HTML/CSS provide the browser presentation shell.
 
-The package remains a single Blood package with source root `.` and entry point `site.main`. The game is now split across multiple Blood source files that share the `game` namespace. Blood resolves qualified names directly; it does not use import statements. Functions and types marked `priv` can be shared by files in the same namespace and package, while `pub` items remain externally visible.
+The package remains a single Blood package with source root `.` and entry point `site.main`. The game is split across multiple Blood source files that share the `game` namespace. Blood resolves names through namespaces; it does not use import statements. Free `priv fn` helpers and private types can be referenced by unqualified short name from sibling files in the same namespace and package. They cannot be referenced through qualified paths from sibling files. A `priv fn Type.method(...)` associated method remains visible only in its declaring file. Public (`pub`) declarations form the externally visible API.
 
 ## 2. Current Blood source modules
 
