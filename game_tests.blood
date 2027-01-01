@@ -240,3 +240,21 @@ test "weather labels cover every defined state" {
     assert weather_name(3u64) == "RAIN"
     assert weather_name(4u64) == "STORM"
 }
+
+test "chunk edit keys group tiles by world layer and chunk" {
+    assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) == "3:1:chunk-edit:2:4:"
+    assert chunk_edit_key(3u64, 1u64, 32u64, 64u64) == "3:1:chunk-edit:2:4:0"
+    assert chunk_edit_key(3u64, 1u64, 47u64, 79u64) == "3:1:chunk-edit:2:4:255"
+}
+
+test "chunk edit keys isolate neighboring chunks and dimensions" {
+    assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) != chunk_edit_prefix(3u64, 1u64, 3u64, 4u64)
+    assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) != chunk_edit_prefix(3u64, 1u64, 2u64, 5u64)
+    assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) != chunk_edit_prefix(4u64, 1u64, 2u64, 4u64)
+    assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) != chunk_edit_prefix(3u64, 2u64, 2u64, 4u64)
+}
+
+test "chunk edit keys preserve tile slot uniqueness" {
+    assert chunk_edit_key(7u64, 0u64, 32u64, 64u64) != chunk_edit_key(7u64, 0u64, 33u64, 64u64)
+    assert chunk_edit_key(7u64, 0u64, 32u64, 64u64) != chunk_edit_key(7u64, 0u64, 32u64, 65u64)
+}
