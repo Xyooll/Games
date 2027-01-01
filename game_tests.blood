@@ -865,3 +865,9 @@ test "save and load operations share one mutually exclusive pending guard" {
     assert io_pending(State { save_pending:true, load_pending:true })
 }
 
+
+
+test "field observation label uses the stored species after the player moves" {
+    let s = State { x:400u64, y:300u64, world_ticks:99u64, wildlife_seen:true, wildlife_species:3u64 }
+    assert wildlife_observation_label(s) == "Field observation: Lumen fox"
+}
