@@ -18,13 +18,14 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Campfires persist at exact world/layer/tile coordinates. Duplicate placement is rejected, and materials are deducted only after the IndexedDB write succeeds.
 - Sparse deterministic storehouses appear on walkable terrain. Their wood, stone and food inventories persist in IndexedDB, with transactional deposit-all and withdraw-all operations.
 - Deterministic wildlife sites use biome-sensitive species identities. Field observations persist by world seed, layer and coordinate; revisiting an observed site does not duplicate the record.
+- Biome-derived travelers have persistent coordinate identities and three-stage conversations stored in IndexedDB.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
 - Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
 - Fog and storms strengthen hostile encounters.
 
-The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, settlement persistence, full wildlife simulation, persistent NPCs and full quest/content systems remain in development.
+The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, settlement persistence, full wildlife simulation, full NPC simulation, settlement persistence and full quest/content systems remain in development.
 
 ## Technology
 
