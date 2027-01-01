@@ -82,7 +82,7 @@ test "Echo record keys preserve exact world and layer identity" {
 }
 
 test "chunk ledger failure never marks an incomplete snapshot as loaded" {
-    let mut s = State { chunk_window_pending:2u64, chunk_window_loaded:false }
+    let s = State { chunk_window_pending:2u64, chunk_window_loaded:false }
     finish_chunk_window_read(mut s)
     assert s.chunk_window_pending == 1u64
     assert s.chunk_load_pending
@@ -95,7 +95,7 @@ test "chunk ledger failure never marks an incomplete snapshot as loaded" {
 }
 
 test "failed chunk window is eligible for retry without changing center chunk" {
-    let mut s = State { x:40u64, y:40u64, seed:7u64, layer:2u64,
+    let s = State { x:40u64, y:40u64, seed:7u64, layer:2u64,
         chunk_window_x:2u64, chunk_window_y:2u64, chunk_window_seed:7u64,
         chunk_window_layer:2u64, chunk_window_loaded:false, chunk_window_failed:true }
     assert chunk_window_needs_load(s,2u64,2u64)
@@ -507,7 +507,7 @@ test "wildlife species selection is deterministic and bounded" {
 }
 
 test "wildlife sites are walkable and reproducible" {
-    let mut found = false
+    let found = false
     for x in 6u64..512u64 {
         for y in 6u64..512u64 {
             if wildlife_at(x,y,5u64,1u64) {
@@ -528,7 +528,7 @@ test "NPC records have stable world layer and coordinate identity" {
 }
 
 test "NPC sites and titles are deterministic" {
-    let mut found = false
+    let found = false
     for x in 6u64..512u64 {
         for y in 6u64..512u64 {
             if npc_at(x,y,17u64,2u64) {
@@ -558,7 +558,7 @@ test "settlement records have stable world layer and coordinate identity" {
 }
 
 test "settlement sites are deterministic walkable and separate from fixture sites" {
-    let mut found = false
+    let found = false
     for x in 8u64..512u64 {
         for y in 8u64..512u64 {
             if settlement_at(x,y,31u64,2u64) {
@@ -655,7 +655,7 @@ test "NPC roaming is deterministic and remains within one tile of home" {
 }
 
 test "NPC roaming resolves a deterministic persistent home identity" {
-    let mut found=false
+    let found=false
     for x in 20u64..160u64 {
         for y in 20u64..160u64 {
             if npc_at(x,y,53u64,2u64) {
@@ -717,7 +717,7 @@ test "viewport coordinates never exceed the finite world" {
 
 
 test "wildlife roaming resolves a stable persistent home identity" {
-    let mut found=false
+    let found=false
     for tick in 0u64..40u64 {
         for x in 20u64..160u64 {
             for y in 20u64..160u64 {
@@ -748,7 +748,7 @@ test "wildlife roaming resolves a stable persistent home identity" {
 // REST LOCATION AND ASYNC STATE GUARDS
 // ============================================================================
 test "full camp rest requires a loaded campfire at the player coordinate" {
-    let mut s = State {
+    let s = State {
         x: 40u64,
         y: 40u64,
         seed: 1u64,
@@ -847,7 +847,7 @@ test "rest is blocked while any world persistence operation is pending" {
 // SHARED EXPERIENCE AND LEVEL PROGRESSION
 // ============================================================================
 test "Echo experience can trigger the same level-up as combat experience" {
-    let mut s = State { xp:28u64, level:1u64, health:4u64, max_health:10u64 }
+    let s = State { xp:28u64, level:1u64, health:4u64, max_health:10u64 }
     award_experience(mut s,5u64)
     assert s.level == 2u64
     assert s.xp == 3u64
@@ -856,7 +856,7 @@ test "Echo experience can trigger the same level-up as combat experience" {
 }
 
 test "experience below the next threshold accumulates without a level-up" {
-    let mut s = State { xp:10u64, level:2u64, health:6u64, max_health:12u64 }
+    let s = State { xp:10u64, level:2u64, health:6u64, max_health:12u64 }
     award_experience(mut s,5u64)
     assert s.level == 2u64
     assert s.xp == 15u64
@@ -941,7 +941,7 @@ test "wildlife activity wraps hours outside the day range" {
 }
 
 test "wildlife activity at a roaming tile resolves the home species" {
-    let mut found=false
+    let found=false
     for tick in 0u64..24u64 {
         for x in 20u64..160u64 {
             for y in 20u64..160u64 {
@@ -962,7 +962,7 @@ test "wildlife activity at a roaming tile resolves the home species" {
 
 
 test "wildlife remains at its home site while its species is resting" {
-    let mut found=false
+    let found=false
     for x in 20u64..180u64 {
         for y in 20u64..180u64 {
             if wildlife_at(x,y,43u64,2u64) {
@@ -1041,7 +1041,7 @@ test "traveler schedules wrap around the 24 tick day" {
 }
 
 test "travelers remain at their home sites outside their routine" {
-    let mut found=false
+    let found=false
     for x in 20u64..180u64 {
         for y in 20u64..180u64 {
             if npc_at(x,y,53u64,2u64) {
@@ -1251,7 +1251,7 @@ test "local terrain detail remains continuous across chunk boundaries" {
 // COHERENT ENTITY HOME IDENTITY — PAIRED COORDINATE RESOLUTION
 // ============================================================================
 test "roaming wildlife resolves to one valid paired home identity" {
-    let mut found = false
+    let found = false
     for tick in 0u64..24u64 {
         for x in 20u64..180u64 {
             for y in 20u64..180u64 {
@@ -1273,7 +1273,7 @@ test "roaming wildlife resolves to one valid paired home identity" {
 }
 
 test "roaming travelers resolve to one valid paired home identity" {
-    let mut found = false
+    let found = false
     for tick in 0u64..24u64 {
         for x in 20u64..180u64 {
             for y in 20u64..180u64 {
