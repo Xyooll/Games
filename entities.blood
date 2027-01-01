@@ -1,6 +1,13 @@
 /// Persistent entity identities, deterministic fixtures, movement, and save normalization.
 namespace game
 
+@derive(Copy, Eq, Show, Default)
+priv struct EntityHome {
+    pub x: u64 = 0u64
+    pub y: u64 = 0u64
+    pub found: bool = false
+}
+
 // ============================================================================
 // ENTITY FIXTURES — hostiles, wildlife, travelers, and settlements
 // ============================================================================
@@ -63,81 +70,47 @@ priv fn wildlife_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tic
     if walkable(terrain_at(home_x,candidate,seed+layer*997u64)) { candidate } else { home_y }
 }
 
-priv fn wildlife_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+/// Resolve a roaming animal to one coherent home-coordinate identity.
+/// X and Y are selected together so overlapping movement paths cannot combine
+/// coordinates from two different animals.
+priv fn wildlife_home_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> EntityHome {
     let min_x = if x>6u64 { x-1u64 } else { 6u64 }
     let min_y = if y>6u64 { y-1u64 } else { 6u64 }
     let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
     let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut found = false
-    for hx in min_x..(max_x+1u64) {
-        for hy in min_y..(max_y+1u64) {
-            if wildlife_at(hx,hy,seed,layer) {
-                let px = wildlife_position_x(hx,hy,seed,layer,tick)
-                let py = wildlife_position_y(hx,hy,seed,layer,tick)
-                if px==x && py==y { found = true }
-            }
-        }
-    }
-    found
-}
-
-/// Resolve a moving animal back to its deterministic home coordinate.
-/// Persistent observation keys must use this identity, not the tile where the
-/// player happened to encounter the animal.
-priv fn wildlife_home_x_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
-    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
-    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
-    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
-    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = x
+    let mut home = EntityHome {}
     for hx in min_x..(max_x+1u64) {
         for hy in min_y..(max_y+1u64) {
             if wildlife_at(hx,hy,seed,layer)
                 && wildlife_position_x(hx,hy,seed,layer,tick)==x
-                && wildlife_position_y(hx,hy,seed,layer,tick)==y { home=hx }
+                && wildlife_position_y(hx,hy,seed,layer,tick)==y {
+                home = EntityHome { x:hx, y:hy, found:true }
+            }
         }
     }
     home
+}
+
+priv fn wildlife_home_x_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    wildlife_home_at(x,y,seed,layer,tick).x
 }
 
 priv fn wildlife_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
-    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
-    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
-    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
-    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = y
-    for hx in min_x..(max_x+1u64) {
-        for hy in min_y..(max_y+1u64) {
-            if wildlife_at(hx,hy,seed,layer)
-                && wildlife_position_x(hx,hy,seed,layer,tick)==x
-                && wildlife_position_y(hx,hy,seed,layer,tick)==y { home=hy }
-        }
-    }
-    home
+    wildlife_home_at(x,y,seed,layer,tick).y
+}
+
+priv fn wildlife_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    wildlife_home_at(x,y,seed,layer,tick).found
 }
 
 priv fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
-    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
-    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
-    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
-    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut species = 0u64
-    for hx in min_x..(max_x+1u64) {
-        for hy in min_y..(max_y+1u64) {
-            if wildlife_at(hx,hy,seed,layer) {
-                let px = wildlife_position_x(hx,hy,seed,layer,tick)
-                let py = wildlife_position_y(hx,hy,seed,layer,tick)
-                if px==x && py==y { species=wildlife_species_at(hx,hy,seed,layer) }
-            }
-        }
-    }
-    species
+    let home = wildlife_home_at(x,y,seed,layer,tick)
+    if home.found { wildlife_species_at(home.x,home.y,seed,layer) } else { 0u64 }
 }
 
 priv fn wildlife_activity_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
-    let home_x = wildlife_home_x_at(x,y,seed,layer,tick)
-    let home_y = wildlife_home_y_at(x,y,seed,layer,tick)
-    wildlife_travel_active(home_x,home_y,seed,layer,tick)
+    let home = wildlife_home_at(x,y,seed,layer,tick)
+    home.found && wildlife_travel_active(home.x,home.y,seed,layer,tick)
 }
 
 priv fn wildlife_name(kind: u64) -> str {
@@ -220,59 +193,41 @@ priv fn npc_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u6
     if walkable(terrain_at(home_x,candidate,seed+layer*997u64)) { candidate } else { home_y }
 }
 
-priv fn npc_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+/// Resolve a traveler to one coherent home-coordinate identity.
+priv fn npc_home_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> EntityHome {
     let min_x = if x>6u64 { x-1u64 } else { 6u64 }
     let min_y = if y>6u64 { y-1u64 } else { 6u64 }
     let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
     let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut found = false
+    let mut home = EntityHome {}
     for hx in min_x..(max_x+1u64) {
         for hy in min_y..(max_y+1u64) {
             if npc_at(hx,hy,seed,layer)
                 && npc_position_x(hx,hy,seed,layer,tick)==x
-                && npc_position_y(hx,hy,seed,layer,tick)==y { found=true }
+                && npc_position_y(hx,hy,seed,layer,tick)==y {
+                home = EntityHome { x:hx, y:hy, found:true }
+            }
         }
     }
-    found
+    home
 }
 
 priv fn npc_home_x_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
-    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
-    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
-    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
-    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = x
-    for hx in min_x..(max_x+1u64) {
-        for hy in min_y..(max_y+1u64) {
-            if npc_at(hx,hy,seed,layer)
-                && npc_position_x(hx,hy,seed,layer,tick)==x
-                && npc_position_y(hx,hy,seed,layer,tick)==y { home=hx }
-        }
-    }
-    home
+    npc_home_at(x,y,seed,layer,tick).x
 }
 
 priv fn npc_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
-    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
-    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
-    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
-    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = y
-    for hx in min_x..(max_x+1u64) {
-        for hy in min_y..(max_y+1u64) {
-            if npc_at(hx,hy,seed,layer)
-                && npc_position_x(hx,hy,seed,layer,tick)==x
-                && npc_position_y(hx,hy,seed,layer,tick)==y { home=hy }
-        }
-    }
-    home
+    npc_home_at(x,y,seed,layer,tick).y
+}
+
+priv fn npc_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    npc_home_at(x,y,seed,layer,tick).found
 }
 
 /// True when the traveler occupying a tile is within its biome routine.
 priv fn npc_active_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
-    let hx = npc_home_x_at(x,y,seed,layer,tick)
-    let hy = npc_home_y_at(x,y,seed,layer,tick)
-    npc_travel_active(hx,hy,seed,layer,tick)
+    let home = npc_home_at(x,y,seed,layer,tick)
+    home.found && npc_travel_active(home.x,home.y,seed,layer,tick)
 }
 
 priv fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
