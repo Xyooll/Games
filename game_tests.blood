@@ -1,6 +1,9 @@
 /// Regression tests for deterministic world terrain.
 namespace game
 
+// ============================================================================
+// WORLD GENERATION, GEOGRAPHY, AND SAVE NORMALIZATION
+// ============================================================================
 test "terrain output is deterministic for a fixed seed" {
     assert terrain_at(37u64, 91u64, 42u64) == terrain_at(37u64, 91u64, 42u64)
     assert terrain_at(37u64, 91u64, 42u64) <= 4u64
@@ -78,6 +81,9 @@ test "Echo record keys preserve exact world and layer identity" {
     assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(8u64, 2u64, 100u64, 200u64)
 }
 
+// ============================================================================
+// CHUNK COORDINATES, WINDOW MAPPING, AND CACHE BEHAVIOR
+// ============================================================================
 test "chunk identity is stable within a chunk and changes across chunks" {
     assert chunk_seed(16u64, 32u64, 9u64) == chunk_seed(31u64, 47u64, 9u64)
     assert chunk_seed(16u64, 32u64, 9u64) != chunk_seed(32u64, 16u64, 9u64)
@@ -205,6 +211,9 @@ test "world edit prefixes isolate seed and dimensional layer" {
     assert world_edit_prefix(3u64, 1u64) != world_edit_prefix(3u64, 2u64)
 }
 
+// ============================================================================
+// WEATHER AND ENVIRONMENTAL MODIFIERS
+// ============================================================================
 test "weather has a stable known result for a fixed world and day" {
     assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64) == 0u64
 }
@@ -241,6 +250,9 @@ test "weather labels cover every defined state" {
     assert weather_name(4u64) == "STORM"
 }
 
+// ============================================================================
+// PERSISTENT WORLD EDITS AND CHUNK MASKS
+// ============================================================================
 test "chunk edit keys group tiles by world layer and chunk" {
     assert chunk_edit_prefix(3u64, 1u64, 2u64, 4u64) == "3:1:chunk-edit:2:4:"
     assert chunk_edit_key(3u64, 1u64, 32u64, 64u64) == "3:1:chunk-edit:2:4:0"
@@ -381,6 +393,9 @@ test "cached chunk terrain preserves category bounds and invalid slot behavior" 
     assert chunk_terrain_kind(cached,256u64) == 0u64
 }
 
+// ============================================================================
+// STRUCTURES, STOREHOUSES, AND CONTAINER SNAPSHOTS
+// ============================================================================
 test "campfire record keys are stable and isolated by world layer and coordinate" {
     assert campfire_record_key(7u64,0u64,32u64,64u64) == "7:0:chunk-edit:2:4:campfire:0"
     assert campfire_record_key(7u64,0u64,32u64,64u64) != campfire_record_key(7u64,0u64,33u64,64u64)
@@ -439,6 +454,9 @@ test "storehouse sites are deterministic and only occupy walkable terrain" {
     assert !container_site_at(40u64,5u64,13u64,2u64)
 }
 
+// ============================================================================
+// WILDLIFE, TRAVELERS, AND SETTLEMENT FIXTURES
+// ============================================================================
 test "wildlife records are isolated by world layer and coordinate" {
     assert wildlife_record_key(9u64,0u64,48u64,64u64) == "9:0:wildlife:48:64"
     assert wildlife_record_key(9u64,0u64,48u64,64u64) != wildlife_record_key(9u64,0u64,49u64,64u64)
@@ -568,6 +586,9 @@ test "wildlife movement cadence remains bounded" {
     }
 }
 
+// ============================================================================
+// LOCAL ENTITY MOVEMENT, CLOCK, AND DAY PHASES
+// ============================================================================
 test "world tick day cadence is twenty four movements" {
     assert 23u64 % 24u64 == 23u64
     assert 24u64 % 24u64 == 0u64
