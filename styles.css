@@ -27,3 +27,16 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .action-button:active { background: #344b49; transform: translateY(1px); }
 .world-button { grid-column: 1 / -1; margin-top: 2px; }
 @media (min-width: 640px) { .action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+
+/* Movement-driven day phase and regional weather presentation. */
+.world-grid.phase-dawn { background-color: #463729; box-shadow: 0 0 14px #d9a45a33; }
+.world-grid.phase-morning { background-color: #263b3b; }
+.world-grid.phase-day { background-color: #17242a; }
+.world-grid.phase-dusk { background-color: #472e2c; box-shadow: 0 0 14px #c9785533; }
+.world-grid.phase-night { background-color: #0d1425; box-shadow: 0 0 18px #7785c455; }
+.world-grid.phase-night .tile:not(.player) { filter: brightness(.72) saturate(.82); }
+.world-grid.weather-wind .tile:not(.player) { text-shadow: 0 0 3px #c2d5dd55; }
+.world-grid.weather-fog .tile:not(.player) { opacity: .82; }
+.world-grid.weather-rain { background-image: repeating-linear-gradient(115deg, transparent 0 14px, #a7d5e522 15px 16px); }
+.world-grid.weather-storm { background-image: repeating-linear-gradient(115deg, transparent 0 10px, #c2b4f033 11px 12px); }
