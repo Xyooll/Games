@@ -5,7 +5,7 @@ on:
     branches:
       - development/full-game
     paths:
-      - .github/workflows/first-expanse-validation-once.yml
+      - .github/validation/trigger-once.txt
 
 permissions:
   contents: read
