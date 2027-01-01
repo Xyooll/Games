@@ -145,6 +145,17 @@ pub fn chunk_tile_index(x: u64, y: u64) -> u64 {
     chunk_local_y(y) * 16u64 + chunk_local_x(x)
 }
 
+/// Prefix for persisted edits belonging to one chunk. This makes chunk-local
+/// edit snapshots retrievable without scanning the entire world layer.
+pub fn chunk_edit_prefix(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
+    "${seed}:${layer}:chunk-edit:${cx}:${cy}:"
+}
+
+/// Stable identity for one edited tile inside a chunk-local edit ledger.
+pub fn chunk_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${chunk_edit_prefix(seed, layer, chunk_x(x), chunk_y(y))}${chunk_tile_index(x, y)}"
+}
+
 /// Stable identity for a hostile manifestation at one world/layer coordinate.
 pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:enemy:${x}:${y}"
@@ -612,9 +623,18 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 s.pending_resource = 0u64
                 s.message = "That resource has already been harvested in this world."
             } else {
-                let w = web.WireOut.new()
-                w.u64(s.pending_resource)
-                cmds.idb_put("edit-record", "the-first-expanse", s.pending_edit_key, w.into_vec())
+                let legacy_value = web.WireOut.new()
+                legacy_value.u64(s.pending_resource)
+                let chunk_value = web.WireOut.new()
+                chunk_value.u64(s.pending_resource)
+                let chunk_key = chunk_edit_key(s.seed, s.layer,
+                    if s.pending_resource == 0u64 { s.x } else { s.x },
+                    if s.pending_resource == 0u64 { s.y } else { s.y })
+                let ops = [
+                    web.IdbOp.Put(s.pending_edit_key, legacy_value.into_vec()),
+                    web.IdbOp.Put(chunk_key, chunk_value.into_vec()),
+                ]
+                cmds.idb_batch("edit-record", "the-first-expanse", ops)
                 s.message = "Recording the resource change..."
             }
         },
