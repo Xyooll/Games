@@ -11,6 +11,19 @@ pub struct State {
     pub y: u64 = 40u64
     pub seed: u64 = 1u64
     pub echoes_found: u64 = 0u64
+    pub health: u64 = 10u64
+    pub max_health: u64 = 10u64
+    pub wood: u64 = 0u64
+    pub stone: u64 = 0u64
+    pub food: u64 = 0u64
+    pub campfires: u64 = 0u64
+    pub xp: u64 = 0u64
+    pub level: u64 = 1u64
+    pub day: u64 = 1u64
+    pub layer: u64 = 0u64
+    pub enemy_hp: u64 = 0u64
+    pub journal_open: bool = false
+    pub message: str = "The Expanse awaits."
 }
 
 @derive(Copy, Eq, Show)
@@ -20,6 +33,13 @@ pub enum Msg {
     East
     West
     NewWorld
+    Gather
+    Attack
+    Interact
+    Craft
+    Rest
+    SwitchLayer
+    Journal
 }
 
 pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
@@ -35,6 +55,10 @@ priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
 
+priv fn enemy_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    (x * 43u64 + y * 71u64 + seed * 17u64 + layer * 29u64) % 53u64 == 0u64
+}
+
 priv fn step(mut s: State, dx: i64, dy: i64) {
     let nx = if dx < 0i64 { if s.x > 8u64 { s.x - 1u64 } else { s.x } }
         else if dx > 0i64 { if s.x < 247u64 { s.x + 1u64 } else { s.x } }
@@ -42,12 +66,17 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 8u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 247u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if walkable(terrain_at(nx, ny, s.seed)) {
+    if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
         s.y = ny
-        if terrain_at(nx, ny, s.seed) == 4u64 {
-            s.echoes_found += 1u64
+        if enemy_at(nx, ny, s.seed, s.layer) {
+            if s.enemy_hp == 0u64 { s.enemy_hp = 3u64 + s.layer }
+            s.message = "A hostile presence emerges."
+        } else {
+            s.enemy_hp = 0u64
         }
+    } else {
+        s.message = "The terrain blocks your path."
     }
 }
 
@@ -66,7 +95,97 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: web.Cmds<Msg>) {
             s.x = 40u64
             s.y = 40u64
             s.echoes_found = 0u64
+            s.health = s.max_health
+            s.wood = 0u64
+            s.stone = 0u64
+            s.food = 0u64
+            s.campfires = 0u64
+            s.xp = 0u64
+            s.level = 1u64
+            s.day = 1u64
+            s.layer = 0u64
+            s.enemy_hp = 0u64
+            s.message = "A new world unfolds."
         },
+        .Gather => {
+            let seed = s.seed + s.layer * 997u64
+            let n = terrain_at(s.x, s.y - 1u64, seed)
+            let e = terrain_at(s.x + 1u64, s.y, seed)
+            let so = terrain_at(s.x, s.y + 1u64, seed)
+            let w = terrain_at(s.x - 1u64, s.y, seed)
+            if n == 2u64 || e == 2u64 || so == 2u64 || w == 2u64 {
+                s.wood += 1u64
+                s.message = "You gather wood from nearby growth."
+            } else if n == 3u64 || e == 3u64 || so == 3u64 || w == 3u64 {
+                s.stone += 1u64
+                s.message = "You collect workable stone."
+            } else {
+                s.food += 1u64
+                s.message = "You forage for provisions."
+            }
+        },
+        .Attack => {
+            if s.enemy_hp > 0u64 {
+                s.enemy_hp -= 1u64
+                if s.enemy_hp == 0u64 {
+                    s.xp += 12u64
+                    s.message = "The hostile presence disperses. Experience gained."
+                    if s.xp >= s.level * 30u64 {
+                        s.xp -= s.level * 30u64
+                        s.level += 1u64
+                        s.max_health += 2u64
+                        s.health = s.max_health
+                        s.message = "You advance a level. Health restored."
+                    }
+                } else {
+                    if s.health > 0u64 { s.health -= 1u64 }
+                    s.message = "You strike the hostile presence, but it retaliates."
+                    if s.health == 0u64 {
+                        s.health = s.max_health
+                        s.x = 40u64
+                        s.y = 40u64
+                        s.enemy_hp = 0u64
+                        s.message = "You awaken at the origin point."
+                    }
+                }
+            } else { s.message = "No hostile presence is close enough to attack." }
+        },
+        .Interact => {
+            if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
+                s.echoes_found += 1u64
+                s.xp += 5u64
+                s.message = "An Echo enters your journal: memory persists."
+            } else {
+                s.message = "Nothing responds. Search for traces and unusual places."
+            }
+        },
+        .Craft => {
+            if s.wood >= 3u64 && s.stone >= 2u64 {
+                s.wood -= 3u64
+                s.stone -= 2u64
+                s.campfires += 1u64
+                s.message = "You assemble a field camp."
+            } else { s.message = "A field camp requires 3 wood and 2 stone." }
+        },
+        .Rest => {
+            if s.campfires > 0u64 {
+                s.health = s.max_health
+                s.day += 1u64
+                s.message = "You rest at your camp. A new day begins."
+            } else if s.food > 0u64 {
+                s.food -= 1u64
+                s.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
+                s.message = "You consume provisions and recover."
+            } else { s.message = "You need a camp or food to recover." }
+        },
+        .SwitchLayer => {
+            if s.echoes_found >= 3u64 {
+                s.layer = (s.layer + 1u64) % 5u64
+                s.enemy_hp = 0u64
+                s.message = "The principles realign. You cross into another layer."
+            } else { s.message = "Discover three Echo traces before crossing layers." }
+        },
+        .Journal => { s.journal_open = !s.journal_open },
     }
 }
 
@@ -84,6 +203,21 @@ priv fn tile_symbol(kind: u64) -> str {
     else if kind == 2u64 { "♣" }
     else if kind == 3u64 { "▲" }
     else { "✧" }
+}
+
+pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
+    sub.shortcut("ArrowUp", .North)
+    sub.shortcut("w", .North)
+    sub.shortcut("ArrowDown", .South)
+    sub.shortcut("s", .South)
+    sub.shortcut("ArrowLeft", .West)
+    sub.shortcut("a", .West)
+    sub.shortcut("ArrowRight", .East)
+    sub.shortcut("d", .East)
+    sub.shortcut(" ", .Attack)
+    sub.shortcut("e", .Interact)
+    sub.shortcut("g", .Gather)
+    sub.shortcut("j", .Journal)
 }
 
 pub fn draw(s: State, mut v: web.View<Msg>) {
@@ -111,11 +245,22 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.cls_text("p", "legend", "◆ You   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
         }
         v.cls("section", "status-panel") { v =>
-            v.cls_text("div", "status-heading", "FIELD NOTES")
-            v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y}")
-            v.cls_text("p", "status-line", "World seed: ${s.seed}")
-            v.cls_text("p", "status-line", "Echo traces found: ${s.echoes_found}")
-            v.cls_text("p", "hint", "Move across open ground and discover Echo traces. Forest, stone and water block passage.")
+            v.cls_text("div", "status-heading", "EXPEDITION")
+            v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed}")
+            v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
+            v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Day: ${s.day} · Layer: ${s.layer}")
+            v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
+            if s.enemy_hp > 0u64 { v.cls_text("p", "danger-line", "HOSTILE PRESENCE · Vitality ${s.enemy_hp}") }
+            v.cls_text("p", "hint", s.message)
+        }
+        if s.journal_open {
+            v.cls("section", "journal-panel") { v =>
+                v.cls_text("div", "status-heading", "FIELD JOURNAL")
+                v.cls_text("p", "status-line", "Confirmed: The Unbounded preceded the First Differentiation.")
+                v.cls_text("p", "status-line", "Confirmed: Five principles and five dimensional layers are recorded.")
+                v.cls_text("p", "status-line", "Theory: The Fracture disturbed the relationships among the layers.")
+                v.cls_text("p", "hint", "Unresolved: The cause of the Fracture and the player's origin.")
+            }
         }
         v.cls("section", "controls") { v =>
             v.cls_text("div", "status-heading", "TRAVEL")
@@ -127,6 +272,13 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                 v.button("south", "↓", .South, class: "move-button", label: "Move south")
                 v.button("east", "→", .East, class: "move-button", label: "Move east")
             }
+            v.button("interact", "Examine / interact", .Interact, class: "action-button")
+            v.button("gather", "Gather", .Gather, class: "action-button")
+            v.button("attack", "Attack", .Attack, class: "action-button")
+            v.button("craft", "Craft camp", .Craft, class: "action-button")
+            v.button("rest", "Rest / recover", .Rest, class: "action-button")
+            v.button("layer", "Cross layer", .SwitchLayer, class: "action-button")
+            v.button("journal", "Journal", .Journal, class: "action-button")
             v.button("new-world", "Generate another world", .NewWorld, class: "world-button")
         }
         v.cls_text("footer", "footer", "FIRST PLAYABLE SLICE · BLOOD GAME STATE · DETERMINISTIC TERRAIN")
@@ -134,7 +286,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
 }
 
 pub fn app() -> web.App<State, Msg, Props> {
-    web.App.from("the-first-expanse", init, draw, on)
+    web.App.from("the-first-expanse", init, draw, on).listen(listen)
 }
 
 @export("bw_call")
