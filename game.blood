@@ -497,7 +497,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 })
+                cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:512u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_1=ChunkCacheEntry {} }
@@ -1294,7 +1294,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = "Resource history could not be checked. Storage may be unavailable."
         },
         .DepositAll => {
-            if !s.container_open || s.container_pending || s.wood+s.stone+s.food==0u64 {
+            if !s.container_open || s.container_pending || s.campfire_pending || s.wood+s.stone+s.food==0u64 {
                 s.message = "Open a storehouse and carry resources before depositing."
             } else {
                 s.player_pending_wood = 0u64
@@ -1314,7 +1314,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .WithdrawAll => {
-            if !s.container_open || s.container_pending || s.container_wood+s.container_stone+s.container_food==0u64 {
+            if !s.container_open || s.container_pending || s.campfire_pending || s.container_wood+s.container_stone+s.container_food==0u64 {
                 s.message = "Open a storehouse with stored resources before withdrawing."
             } else {
                 s.player_pending_wood = s.wood+s.container_wood
@@ -1408,6 +1408,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .LoadMissing => { s.message = "No saved expedition was found on this device." },
         .Loaded(raw_data) => {
+            s.container_open = false
+            s.container_key = ""
             let data = sanitize_save(raw_data)
             s.x = data.x
             s.y = data.y
