@@ -109,6 +109,10 @@ pub struct State {
     pub wildlife_pending: bool = false
     pub wildlife_seen: bool = false
     pub pending_wildlife_key: str = ""
+    pub npc_pending: bool = false
+    pub npc_stage: u64 = 0u64
+    pub npc_pending_stage: u64 = 0u64
+    pub pending_npc_key: str = ""
     pub chunk_load_pending: bool = false
     pub chunk_window_loaded: bool = false
     pub chunk_window_pending: u64 = 0u64
@@ -208,6 +212,9 @@ pub enum Msg {
     WildlifeCheckResult(bool)
     WildlifeCheckFailed
     WildlifeRecordResult(bool)
+    NpcCheckResult(u64)
+    NpcCheckFailed
+    NpcRecordResult(bool)
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -663,6 +670,31 @@ pub fn wildlife_name(kind: u64) -> str {
     else { "Lumen fox" }
 }
 
+pub fn npc_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:npc:${x}:${y}"
+}
+
+pub fn npc_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*67u64+y*109u64+seed*31u64+layer*43u64)%173u64==0u64
+}
+
+pub fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
+    let biome = biome_at(x,y,seed+layer*997u64)
+    if biome==0u64 { "Wayfarer" }
+    else if biome==1u64 { "Grove keeper" }
+    else if biome==2u64 { "Stone listener" }
+    else if biome==3u64 { "Reed watcher" }
+    else if biome==4u64 { "Dune pilgrim" }
+    else { "Frost wanderer" }
+}
+
+pub fn npc_dialogue(stage: u64, title: str, layer: u64) -> str {
+    if stage==1u64 { "${title}: The paths remember those who travel them." }
+    else if stage==2u64 { "${title}: The Fracture left traces beyond the visible world." }
+    else { "${title}: Seek the Echoes where the land feels unlike itself." }
+}
+
 /// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
 /// playable world and are represented as separate decimal fields, avoiding
 /// the collisions of the former 64-bit discovery hash.
@@ -840,7 +872,7 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
         s.message = "Wait for the current chunk or world-object record to finish."
     } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
@@ -970,7 +1002,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "No hostile presence is close enough to attack." }
         },
         .Interact => {
-            if s.wildlife_pending {
+            if s.npc_pending {
+                s.message = "The conversation record is still being saved."
+            } else if s.wildlife_pending {
                 s.message = "The wildlife observation is still being saved."
             } else if wildlife_at(s.x,s.y,s.seed,s.layer) {
                 if s.wildlife_pending || s.enemy_check_pending || s.enemy_record_pending || s.container_pending {
@@ -990,6 +1024,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     cmds.idb_get("container-load","the-first-expanse",s.container_key)
                     s.message = "Opening the discovered storehouse..."
                 }
+            } else if npc_at(s.x,s.y,s.seed,s.layer) {
+                s.pending_npc_key = npc_record_key(s.seed,s.layer,s.x,s.y)
+                s.npc_pending = true
+                cmds.idb_get("npc-check","the-first-expanse",s.pending_npc_key)
+                s.message = "Approaching the local traveler..."
             } else if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
                 if !s.echo_check_pending {
                     let key = echo_record_key(s.seed, s.layer, s.x, s.y)
@@ -1238,8 +1277,31 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
             s.pending_wildlife_key = ""
         },
+        .NpcCheckResult(stage) => {
+            s.npc_pending_stage = if stage >= 3u64 { 3u64 } else { stage+1u64 }
+            let value = web.WireOut.new()
+            value.u64(s.npc_pending_stage)
+            cmds.idb_put("npc-record","the-first-expanse",s.pending_npc_key,value.into_vec())
+            s.npc_pending = true
+            s.message = "Saving the conversation record..."
+        },
+        .NpcCheckFailed => {
+            s.npc_pending = false
+            s.pending_npc_key = ""
+            s.message = "The traveler's record could not be checked."
+        },
+        .NpcRecordResult(ok) => {
+            s.npc_pending = false
+            if ok {
+                s.npc_stage = s.npc_pending_stage
+                s.message = npc_dialogue(s.npc_stage,npc_title_at(s.x,s.y,s.seed,s.layer),s.layer)
+            } else {
+                s.message = "The conversation could not be saved; no relationship progress was applied."
+            }
+            s.pending_npc_key = ""
+        },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -1625,6 +1687,22 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .WildlifeRecordResult(false),
         }
     }
+    sub.idb("npc-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(bytes))) => {
+                let r = web.WireIn.new(bytes)
+                .NpcCheckResult(r.u64() ?? 0u64)
+            },
+            .Ok(.Value(.None)) => .NpcCheckResult(0u64),
+            _ => .NpcCheckFailed,
+        }
+    }
+    sub.idb("npc-record") { move result =>
+        match result {
+            .Ok(.Ok) => .NpcRecordResult(true),
+            _ => .NpcRecordResult(false),
+        }
+    }
     sub.idb("edit-list") { move result =>
         match result {
             .Ok(.Keys(keys)) => .EditKeysLoaded(keys.len()),
@@ -1691,6 +1769,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                                 v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
                             } else if chunk_window_has_container(s,wx,wy) {
                                 v.cls_text("span", "tile container", "▣")
+                            } else if npc_at(wx,wy,s.seed,s.layer) {
+                                v.cls_text("span", "tile npc", "♙")
                             } else if wildlife_at(wx,wy,s.seed,s.layer) {
                                 v.cls_text("span", "tile wildlife", "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
@@ -1704,7 +1784,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                     }
                 }
             }
-            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ♙ Traveler   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
         }
         if s.container_open {
             v.cls("section", "container-panel") { v =>
