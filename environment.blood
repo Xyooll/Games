@@ -53,3 +53,9 @@ priv fn weather_name(kind: u64) -> str {
 priv fn weather_enemy_bonus(kind: u64) -> u64 {
     if kind == 2u64 || kind == 4u64 { 1u64 } else { 0u64 }
 }
+
+/// Severe storms make each successful step consume one additional world tick.
+/// The cost is derived from the weather at the departure tile and is deterministic.
+priv fn weather_movement_cost(kind: u64) -> u64 {
+    if kind == 4u64 { 2u64 } else { 1u64 }
+}
