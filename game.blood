@@ -31,9 +31,17 @@ pub struct ChunkCacheEntry {
 }
 
 @derive(Copy, Eq, Show, Default, web.Wire)
+pub struct ContainerInventory {
+    pub wood: u64 = 0u64
+    pub stone: u64 = 0u64
+    pub food: u64 = 0u64
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
 pub struct ChunkEditSnapshot {
     pub edits: ChunkEditMask = ChunkEditMask {}
     pub campfires: ChunkEditMask = ChunkEditMask {}
+    pub containers: ChunkEditMask = ChunkEditMask {}
 }
 
 @derive(Copy, Eq, Show, Default)
@@ -76,6 +84,19 @@ pub struct State {
     pub pending_campfire_y: u64 = 0u64
     pub pending_campfire_seed: u64 = 0u64
     pub pending_campfire_layer: u64 = 0u64
+    pub container_open: bool = false
+    pub container_pending: bool = false
+    pub container_key: str = ""
+    pub container_wood: u64 = 0u64
+    pub container_stone: u64 = 0u64
+    pub container_food: u64 = 0u64
+    pub container_pending_wood: u64 = 0u64
+    pub container_pending_stone: u64 = 0u64
+    pub container_pending_food: u64 = 0u64
+    pub player_pending_wood: u64 = 0u64
+    pub player_pending_stone: u64 = 0u64
+    pub player_pending_food: u64 = 0u64
+    pub container_transfer_mode: u64 = 0u64
     pub xp: u64 = 0u64
     pub level: u64 = 1u64
     pub day: u64 = 1u64
@@ -152,6 +173,11 @@ pub enum Msg {
     CampfireCheckResult(bool)
     CampfireCheckFailed
     CampfireRecordResult(bool)
+    ContainerLoaded(ContainerInventory)
+    ContainerLoadFailed
+    ContainerSaved(bool)
+    DepositAll
+    WithdrawAll
     EditKeysLoaded(u64)
     EditKeysFailed
     ChunkEditsLoaded0(ChunkEditSnapshot)
@@ -356,6 +382,18 @@ pub fn campfire_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${prefix}campfire:${chunk_tile_index(x,y)}"
 }
 
+/// Sparse deterministic storehouse fixtures; inventories persist by world coordinate.
+pub fn container_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    let prefix = chunk_edit_prefix(seed, layer, chunk_x(x), chunk_y(y))
+    "${prefix}container:${chunk_tile_index(x,y)}"
+}
+
+pub fn container_site_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    x >= 6u64 && y >= 6u64 && x < 4090u64 && y < 4090u64
+        && walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*97u64+y*193u64+seed*17u64+layer*29u64)%211u64==0u64
+}
+
 pub fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
     let mut mask = ChunkEditMask {}
     for i in 0u64..keys.len() {
@@ -368,10 +406,23 @@ pub fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
     mask
 }
 
+pub fn chunk_container_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
+    let mut mask = ChunkEditMask {}
+    for i in 0u64..keys.len() {
+        let parts = keys[i].split(":")
+        if parts.len() == 7u64 && parts[5] == "container" {
+            let slot = std.text.parse_u64(parts[6]) ?? 256u64
+            mask = chunk_mask_add_slot(mask,slot)
+        }
+    }
+    mask
+}
+
 pub fn chunk_edit_snapshot_from_keys(keys: Vec<str>) -> ChunkEditSnapshot {
     ChunkEditSnapshot {
         edits: chunk_edit_mask_from_keys(keys),
-        campfires: chunk_campfire_mask_from_keys(keys)
+        campfires: chunk_campfire_mask_from_keys(keys),
+        containers: chunk_container_mask_from_keys(keys)
     }
 }
 
@@ -433,7 +484,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x0,y0,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:512u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -445,7 +496,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x1,y1,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -457,7 +508,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x2,y2,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -469,7 +520,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x3,y3,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -478,7 +529,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         let previous4=chunk_window_index(cx,cy,old_x,old_y)
         if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_entry(old,previous4) }
         else {
-                s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -489,7 +540,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x5,y5,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -501,7 +552,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x6,y6,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -513,7 +564,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x7,y7,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -525,7 +576,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x8,y8,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -550,6 +601,19 @@ pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
     }
 }
 /// Whether a persistent campfire occupies a tile in the active chunk window.
+pub fn chunk_window_has_container(s: State, x: u64, y: u64) -> bool {
+    if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
+    else {
+        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let entry = if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
+            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
+            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
+            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
+            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
+        index < 9u64 && chunk_mask_has_slot(entry.containers,chunk_tile_index(x,y))
+    }
+}
+
 pub fn chunk_window_has_campfire(s: State, x: u64, y: u64) -> bool {
     if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
     else {
@@ -954,6 +1018,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 .ChunkEditsLoaded0(snapshot) => {
             s.chunk_window_0.edits = snapshot.edits
             s.chunk_window_0.campfires = snapshot.campfires
+            s.chunk_window_0.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -961,6 +1026,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded1(snapshot) => {
             s.chunk_window_1.edits = snapshot.edits
             s.chunk_window_1.campfires = snapshot.campfires
+            s.chunk_window_1.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -968,6 +1034,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded2(snapshot) => {
             s.chunk_window_2.edits = snapshot.edits
             s.chunk_window_2.campfires = snapshot.campfires
+            s.chunk_window_2.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -975,6 +1042,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded3(snapshot) => {
             s.chunk_window_3.edits = snapshot.edits
             s.chunk_window_3.campfires = snapshot.campfires
+            s.chunk_window_3.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -982,6 +1050,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded4(snapshot) => {
             s.chunk_window_4.edits = snapshot.edits
             s.chunk_window_4.campfires = snapshot.campfires
+            s.chunk_window_4.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -989,6 +1058,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded5(snapshot) => {
             s.chunk_window_5.edits = snapshot.edits
             s.chunk_window_5.campfires = snapshot.campfires
+            s.chunk_window_5.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -996,6 +1066,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded6(snapshot) => {
             s.chunk_window_6.edits = snapshot.edits
             s.chunk_window_6.campfires = snapshot.campfires
+            s.chunk_window_6.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -1003,6 +1074,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded7(snapshot) => {
             s.chunk_window_7.edits = snapshot.edits
             s.chunk_window_7.campfires = snapshot.campfires
+            s.chunk_window_7.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -1010,6 +1082,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .ChunkEditsLoaded8(snapshot) => {
             s.chunk_window_8.edits = snapshot.edits
             s.chunk_window_8.campfires = snapshot.campfires
+            s.chunk_window_8.containers = snapshot.containers
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
