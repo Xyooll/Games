@@ -14,7 +14,7 @@ pub struct State {
     pub health: u64 = 10u64
     pub max_health: u64 = 10u64
     pub essence: u64 = 0u64
-    pub discovery_mask: u64 = 0u64
+    pub echo_check_pending: bool = false
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -45,7 +45,6 @@ pub struct SaveData {
     pub day: u64 = 1u64
     pub layer: u64 = 0u64
     pub essence: u64 = 0u64
-    pub discovery_mask: u64 = 0u64
 }
 
 @derive(Copy, Eq, Show)
@@ -67,6 +66,7 @@ pub enum Msg {
     SaveResult(bool)
     LoadMissing
     Loaded(SaveData)
+    EchoCheckResult(bool)
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -90,6 +90,13 @@ pub fn chunk_seed(x: u64, y: u64, seed: u64) -> u64 {
     let cx = chunk_x(x)
     let cy = chunk_y(y)
     seed * 1000003u64 + cx * 9176u64 + cy * 6113u64 + cx * cy * 131u64
+}
+
+/// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
+/// playable world and are represented as separate decimal fields, avoiding
+/// the collisions of the former 64-bit discovery hash.
+pub fn echo_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:${x}:${y}"
 }
 
 /// Keep persisted coordinates inside the playable world. This also makes
@@ -189,7 +196,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.max_health = 10u64
             s.health = s.max_health
             s.essence = 0u64
-            s.discovery_mask = 0u64
+            s.echo_check_pending = false
             s.wood = 0u64
             s.stone = 0u64
             s.food = 0u64
@@ -246,16 +253,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .Interact => {
             if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
-                let echo_slot = (s.x * 13u64 + s.y * 7u64 + s.seed * 3u64 + s.layer * 5u64) % 64u64
-                let echo_bit = 1u64 << echo_slot
-                if (s.discovery_mask & echo_bit) == 0u64 {
-                    s.discovery_mask = s.discovery_mask | echo_bit
-                    s.echoes_found += 1u64
-                    s.essence += 1u64
-                    s.xp += 5u64
-                    s.message = "An Echo enters your journal: memory persists."
+                if !s.echo_check_pending {
+                    let key = echo_record_key(s.seed, s.layer, s.x, s.y)
+                    cmds.idb_get("echo-check", "the-first-expanse", key)
+                    s.echo_check_pending = true
+                    s.message = "Examining the Echo..."
                 } else {
-                    s.message = "This Echo has already been recorded."
+                    s.message = "The Echo is already being examined."
                 }
             } else {
                 s.message = "Nothing responds. Search for traces and unusual places."
@@ -306,13 +310,27 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.day)
             w.u64(s.layer)
             w.u64(s.essence)
-            w.u64(s.discovery_mask)
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
             s.message = "Saving expedition to this browser..."
         },
         .Load => {
             cmds.idb_get("load", "the-first-expanse", "slot-1")
             s.message = "Loading saved expedition..."
+        },
+        .EchoCheckResult(found) => {
+            s.echo_check_pending = false
+            if found {
+                s.message = "This Echo has already been recorded."
+            } else {
+                let key = echo_record_key(s.seed, s.layer, s.x, s.y)
+                let w = web.WireOut.new()
+                w.u64(1u64)
+                cmds.idb_put("echo-record", "the-first-expanse", key, w.into_vec())
+                s.echoes_found += 1u64
+                s.essence += 1u64
+                s.xp += 5u64
+                s.message = "An Echo enters your journal: memory persists."
+            }
         },
         .SaveResult(ok) => {
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
@@ -335,7 +353,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.day = data.day
             s.layer = data.layer
             s.essence = data.essence
-            s.discovery_mask = data.discovery_mask
+            s.echo_check_pending = false
             s.enemy_hp = 0u64
             s.message = "Saved expedition restored."
         },
@@ -371,6 +389,13 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("e", .Interact)
     sub.shortcut("g", .Gather)
     sub.shortcut("j", .Journal)
+    sub.idb("echo-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(_))) => .EchoCheckResult(true),
+            .Ok(.Value(.None)) => .EchoCheckResult(false),
+            _ => .EchoCheckResult(true),
+        }
+    }
     sub.idb("save") { move result =>
         match result {
             .Ok(.Ok) => .SaveResult(true),
@@ -397,7 +422,6 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     day: r.u64() ?? 1u64,
                     layer: r.u64() ?? 0u64,
                     essence: r.u64() ?? 0u64,
-                    discovery_mask: r.u64() ?? 0u64,
                 })
             },
             _ => .LoadMissing,
