@@ -258,6 +258,42 @@ pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
     else if biome == 4u64 && local < 8u64 { 3u64 }
     else { 1u64 }
 }
+/// Deterministic local weather state. Values: 0 clear, 1 wind, 2 fog, 3 rain, 4 storm.
+/// Weather changes with world seed, location, day and dimensional layer.
+pub fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
+    let moisture = moisture_at(x, y, seed)
+    let temperature = temperature_at(x, y, seed)
+    let regional_x = x / 64u64
+    let regional_y = y / 64u64
+    let roll = (regional_x * 73u64 + regional_y * 151u64
+        + (seed % 65521u64) * 19u64 + (day % 997u64) * 37u64
+        + (layer % 5u64) * 211u64 + regional_x * regional_y * 3u64) % 1000u64
+    if moisture < 220u64 {
+        if roll < 820u64 { 0u64 } else { 1u64 }
+    } else if moisture > 760u64 {
+        if roll < 100u64 { 4u64 }
+        else if roll < 700u64 { 3u64 }
+        else { 2u64 }
+    } else if temperature < 180u64 {
+        if roll < 100u64 { 4u64 }
+        else if roll < 520u64 { 2u64 }
+        else if roll < 760u64 { 1u64 }
+        else { 0u64 }
+    } else if roll < 90u64 { 4u64 }
+    else if roll < 320u64 { 3u64 }
+    else if roll < 500u64 { 2u64 }
+    else if roll < 680u64 { 1u64 }
+    else { 0u64 }
+}
+
+pub fn weather_name(kind: u64) -> str {
+    if kind == 0u64 { "CLEAR" }
+    else if kind == 1u64 { "WIND" }
+    else if kind == 2u64 { "FOG" }
+    else if kind == 3u64 { "RAIN" }
+    else { "STORM" }
+}
+
 priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
@@ -696,6 +732,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         v.cls("section", "status-panel") { v =>
             v.cls_text("div", "status-heading", "EXPEDITION")
             v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed}")
+            v.cls_text("p", "status-line", "Weather: ${weather_name(weather_at(s.x, s.y, s.seed, s.day, s.layer))}")
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
