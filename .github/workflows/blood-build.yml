@@ -1,12 +1,7 @@
 name: Blood browser build
 
 on:
-  # One-time validation trigger; normal development commits do not start Actions.
-  push:
-    branches:
-      - main
-    paths:
-      - .github/validation/first-expanse-once.txt
+  # Manual only after the one-time validation run.
   workflow_dispatch:
     inputs:
       deploy:
