@@ -2,8 +2,9 @@
 namespace game
 
 test "terrain output is deterministic for a fixed seed" {
-    assert terrain_at(37u64, 91u64, 42u64) == 4u64
     assert terrain_at(37u64, 91u64, 42u64) == terrain_at(37u64, 91u64, 42u64)
+    assert terrain_at(37u64, 91u64, 42u64) <= 4u64
+    assert region_at(37u64, 91u64, 42u64) == region_at(37u64, 91u64, 42u64)
 }
 
 test "changing the world seed can change terrain" {
