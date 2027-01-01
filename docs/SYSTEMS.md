@@ -14,6 +14,8 @@ This page is an implementation inventory, not a promise that the complete game i
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
 | Storehouses | Deterministic walkable sites; persistent wood/stone/food inventory; transactional deposit/withdraw |
 | Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, field-observation records |
+
+Wildlife observation records are currently keyed by encounter coordinates. They are not yet a stable per-animal identity, so a roaming animal may be recorded at more than one location. Stable wildlife identity is a known persistence improvement, not a completed feature.
 | Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue |
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase |
