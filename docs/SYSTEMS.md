@@ -39,7 +39,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Time and weather | Continuous or autonomous simulation, sky transitions and weather-driven movement effects; movement-driven day phases now tint the map and deterministic weather adds fog/rain/storm presentation treatments |
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
 | Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
-| Audio/accessibility | Sound, accessibility review and comprehensive mobile usability |
+| Audio/accessibility | Sound, comprehensive mobile usability and full accessibility review; keyboard focus, reduced-motion and high-contrast CSS foundations are implemented |
 | Quality assurance | Automated execution, browser runtime testing, save recovery testing and performance profiling |
 
 ## Scope discipline
