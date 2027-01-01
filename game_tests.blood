@@ -278,3 +278,24 @@ test "chunk-local tile slots map their corners correctly" {
     assert chunk_tile_world_y(4u64, 255u64) == 79u64
     assert chunk_tile_at(2u64, 4u64, 256u64, 3u64, 0u64) == 0u64
 }
+
+test "chunk edit masks address all four 64-tile words" {
+    let a = chunk_edit_mask_add(0u64, 0u64)
+    let b = chunk_edit_mask_add(0u64, 63u64)
+    let c = chunk_edit_mask_add(0u64, 0u64)
+    assert chunk_edit_mask_has(a, 0u64)
+    assert chunk_edit_mask_has(b, 63u64)
+    assert !chunk_edit_mask_has(a, 63u64)
+    assert !chunk_edit_mask_has(b, 0u64)
+    assert c == a
+}
+
+test "chunk edit mask insertion is idempotent at word boundaries" {
+    let a = chunk_edit_mask_add(0u64, 63u64)
+    let b = chunk_edit_mask_add(0u64, 63u64)
+    assert chunk_edit_mask_add(a, 63u64) == b
+    let high = chunk_edit_mask_add(0u64, 63u64)
+    assert chunk_edit_mask_has(high, 63u64)
+    assert !chunk_edit_mask_has(high, 62u64)
+    assert !chunk_edit_mask_has(0u64, 64u64)
+}
