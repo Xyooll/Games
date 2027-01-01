@@ -302,6 +302,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .Journal => { s.journal_open = !s.journal_open },
         .Save => {
+            if s.echo_check_pending {
+                s.message = "Wait for the current Echo record to finish before saving."
+            } else {
             let w = web.WireOut.new()
             w.u64(s.x)
             w.u64(s.y)
@@ -320,6 +323,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.essence)
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
             s.message = "Saving expedition to this browser..."
+            }
         },
         .Load => {
             if s.echo_check_pending {
