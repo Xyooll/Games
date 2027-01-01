@@ -169,12 +169,35 @@ priv fn npc_schedule_active(biome: u64, hour: u64) -> bool {
     else { h >= 8u64 && h < 17u64 }
 }
 
+/// The daily routine starts with full energy. Travel fatigue accumulates during
+/// active hours and resets after the traveler's overnight rest.
+priv fn npc_schedule_start_hour(biome: u64) -> u64 {
+    if biome == 0u64 { 6u64 }
+    else if biome == 1u64 { 5u64 }
+    else if biome == 2u64 { 7u64 }
+    else if biome == 3u64 { 4u64 }
+    else if biome == 4u64 { 6u64 }
+    else { 8u64 }
+}
+
+priv fn npc_energy_at(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let biome = biome_at(home_x,home_y,seed+layer*997u64)
+    let hour = tick % 24u64
+    let start = npc_schedule_start_hour(biome)
+    if hour < start { 100u64 }
+    else {
+        let fatigue = (hour-start)*8u64
+        if fatigue >= 100u64 { 0u64 } else { 100u64-fatigue }
+    }
+}
+
 /// Travelers shelter at their home site during severe storms. The state is
 /// deterministic from the world clock and local weather.
 priv fn npc_travel_active(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> bool {
     let biome = biome_at(home_x,home_y,seed+layer*997u64)
     let day = 1u64 + tick / 24u64
-    npc_schedule_active(biome,tick) && weather_at(home_x,home_y,seed,day,layer) != 4u64
+    npc_schedule_active(biome,tick) && npc_energy_at(home_x,home_y,seed,layer,tick) > 20u64
+        && weather_at(home_x,home_y,seed,day,layer) != 4u64
 }
 
 /// Travelers follow a deterministic five-position local route. Their home
