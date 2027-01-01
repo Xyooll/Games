@@ -16,7 +16,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, and persistent observations keyed by each animal's resolved home coordinate. Legacy observations stored under encounter-coordinate keys remain in existing browser saves; new observations use stable identity. |
 | Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue |
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
-| World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase |
+| World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
 | Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier |
 | Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, keyboard and touch controls |
 | Local saves | Browser-local save/restore with legacy clock migration |
