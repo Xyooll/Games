@@ -1,10 +1,7 @@
 name: Blood browser build
 
 on:
-  # Temporary one-time validation trigger; removed immediately after this run.
-  push:
-    paths:
-      - ".github/validation/first-expanse-2027-01-01.txt"
+  # Manual only after the one-time validation run.
   workflow_dispatch:
     inputs:
       deploy:
