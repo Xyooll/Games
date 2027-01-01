@@ -344,20 +344,39 @@ test "moving the chunk window one tile east reuses six overlapping chunks" {
     assert chunk_window_index(4u64,4u64,6u64,5u64) == 9u64
 }
 
-test "chunk window mask selection preserves each cache slot" {
+test "chunk window entry selection preserves each cache slot" {
     let data = ChunkWindowData {
-        m0: ChunkEditMask { a: 10u64, b: 0u64, c: 0u64, d: 0u64 },
-        m1: ChunkEditMask { a: 11u64, b: 0u64, c: 0u64, d: 0u64 },
-        m2: ChunkEditMask { a: 12u64, b: 0u64, c: 0u64, d: 0u64 },
-        m3: ChunkEditMask { a: 13u64, b: 0u64, c: 0u64, d: 0u64 },
-        m4: ChunkEditMask { a: 14u64, b: 0u64, c: 0u64, d: 0u64 },
-        m5: ChunkEditMask { a: 15u64, b: 0u64, c: 0u64, d: 0u64 },
-        m6: ChunkEditMask { a: 16u64, b: 0u64, c: 0u64, d: 0u64 },
-        m7: ChunkEditMask { a: 17u64, b: 0u64, c: 0u64, d: 0u64 },
-        m8: ChunkEditMask { a: 18u64, b: 0u64, c: 0u64, d: 0u64 }
+        m0: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 10u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m1: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 11u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m2: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 12u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m3: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 13u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m4: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 14u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m5: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 15u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m6: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 16u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m7: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 17u64, b: 0u64, c: 0u64, d: 0u64 } },
+        m8: ChunkCacheEntry { terrain: ChunkTerrain {}, edits: ChunkEditMask { a: 18u64, b: 0u64, c: 0u64, d: 0u64 } }
     }
-    assert chunk_window_mask(data,0u64).a == 10u64
-    assert chunk_window_mask(data,4u64).a == 14u64
-    assert chunk_window_mask(data,8u64).a == 18u64
-    assert chunk_window_mask(data,9u64).a == 0u64
+    assert chunk_window_entry(data,0u64).edits.a == 10u64
+    assert chunk_window_entry(data,4u64).edits.a == 14u64
+    assert chunk_window_entry(data,8u64).edits.a == 18u64
+    assert chunk_window_entry(data,9u64).edits.a == 0u64
+}
+
+test "cached chunk terrain reproduces every generated tile category" {
+    for cx in 2u64..4u64 {
+        for cy in 3u64..5u64 {
+            let cached = chunk_terrain_generate(cx,cy,29u64,1u64)
+            for slot in 0u64..256u64 {
+                assert chunk_terrain_kind(cached,slot) == chunk_tile_at(cx,cy,slot,29u64,1u64)
+            }
+        }
+    }
+}
+
+test "cached chunk terrain preserves category bounds and invalid slot behavior" {
+    let cached = chunk_terrain_generate(7u64,9u64,31u64,2u64)
+    for slot in 0u64..256u64 {
+        assert chunk_terrain_kind(cached,slot) < 5u64
+    }
+    assert chunk_terrain_kind(cached,256u64) == 0u64
 }
