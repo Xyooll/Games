@@ -1140,3 +1140,39 @@ test "wildlife shelters at home during a severe storm despite its active period"
     assert wildlife_position_x(x,y,seed,layer,tick) == x
     assert wildlife_position_y(x,y,seed,layer,tick) == y
 }
+
+ 
+// ============================================================================
+// NPC DAILY ENERGY NEED
+// ============================================================================
+test "travelers begin their daily routine fully rested" {
+    let x = 120u64
+    let y = 240u64
+    let seed = 17u64
+    let layer = 0u64
+    let biome = biome_at(x,y,seed+layer*997u64)
+    let start = npc_schedule_start_hour(biome)
+    assert npc_energy_at(x,y,seed,layer,3u64*24u64+start) == 100u64
+}
+
+test "traveler energy declines during active hours and reaches rest threshold" {
+    let x = 120u64
+    let y = 240u64
+    let seed = 17u64
+    let layer = 0u64
+    let biome = biome_at(x,y,seed+layer*997u64)
+    let start = npc_schedule_start_hour(biome)
+    assert npc_energy_at(x,y,seed,layer,3u64*24u64+start+5u64) == 60u64
+    assert npc_energy_at(x,y,seed,layer,3u64*24u64+start+10u64) == 20u64
+}
+
+test "traveler energy recovers at the next daily routine" {
+    let x = 120u64
+    let y = 240u64
+    let seed = 17u64
+    let layer = 0u64
+    let biome = biome_at(x,y,seed+layer*997u64)
+    let start = npc_schedule_start_hour(biome)
+    assert npc_energy_at(x,y,seed,layer,3u64*24u64+start+10u64) == 20u64
+    assert npc_energy_at(x,y,seed,4u64*24u64+start) == 100u64
+}
