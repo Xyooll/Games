@@ -255,14 +255,20 @@ priv fn chunk_window_entry(data: ChunkWindowData, index: u64) -> ChunkCacheEntry
     else if index == 8u64 { data.m8 } else { ChunkCacheEntry {} }
 }
 
+/// A failed or invalidated cache is eligible for a fresh read even when
+/// the player remains in the same center chunk.
+priv fn chunk_window_needs_load(s: State, cx: u64, cy: u64) -> bool {
+    !s.chunk_window_loaded || s.chunk_window_x != cx || s.chunk_window_y != cy
+        || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer
+}
+
 /// Reuse overlapping chunks; fetch only newly exposed chunks in parallel.
 priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
     let cx = chunk_x(s.x)
     let cy = chunk_y(s.y)
     if s.chunk_window_pending == 0u64 && !s.edit_check_pending
         && !s.enemy_check_pending && !s.enemy_record_pending
-        && (!s.chunk_window_loaded || s.chunk_window_x != cx || s.chunk_window_y != cy
-            || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer) {
+        && chunk_window_needs_load(s,cx,cy) {
         let old_loaded = s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer
         let old_x = s.chunk_window_x
         let old_y = s.chunk_window_y
