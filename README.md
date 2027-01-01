@@ -14,14 +14,15 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Defeated hostile manifestations persist by world seed, dimensional layer and coordinate; revisiting a defeated site does not respawn that manifestation.
 - Resource changes are recorded atomically in per-tile and chunk-local IndexedDB ledgers, with lazy migration of older harvest records.
 - Deterministic chunk-local tile sampling reproduces the same base terrain as world-coordinate generation.
-- A player-centered 3×3 chunk cache stores compact base-terrain snapshots plus persistent edit masks, reuses six overlapping chunks during one-chunk horizontal or vertical shifts, and fetches edit ledgers only for newly exposed chunks.
+- A player-centered 3×3 chunk cache stores compact base-terrain snapshots, resource-edit masks and placed-campfire masks; it reuses six overlapping chunks during one-chunk horizontal or vertical shifts and fetches ledgers only for newly exposed chunks.
+- Campfires persist at exact world/layer/tile coordinates. Duplicate placement is rejected, and materials are deducted only after the IndexedDB write succeeds.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
 - Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
 - Fog and storms strengthen hostile encounters.
 
-The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, persistent structures and settlements, richer entities and full quest/content systems remain in development.
+The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, persistent containers and settlements, richer entities and full quest/content systems remain in development.
 
 ## Technology
 
