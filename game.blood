@@ -13,6 +13,7 @@ pub struct State {
     pub echoes_found: u64 = 0u64
     pub health: u64 = 10u64
     pub max_health: u64 = 10u64
+    pub essence: u64 = 0u64
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -33,6 +34,7 @@ pub struct SaveData {
     pub seed: u64 = 1u64
     pub echoes_found: u64 = 0u64
     pub health: u64 = 10u64
+    pub max_health: u64 = 10u64
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -176,6 +178,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .Interact => {
             if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
                 s.echoes_found += 1u64
+                s.essence += 1u64
                 s.xp += 5u64
                 s.message = "An Echo enters your journal: memory persists."
             } else {
@@ -202,7 +205,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.echoes_found >= 3u64 {
+            if s.essence >= 3u64 {
+                s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
                 s.enemy_hp = 0u64
                 s.message = "The principles realign. You cross into another layer."
@@ -216,6 +220,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.seed)
             w.u64(s.echoes_found)
             w.u64(s.health)
+            w.u64(s.max_health)
             w.u64(s.wood)
             w.u64(s.stone)
             w.u64(s.food)
@@ -242,6 +247,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.seed = data.seed
             s.echoes_found = data.echoes_found
             s.health = data.health
+            s.max_health = data.max_health
             s.wood = data.wood
             s.stone = data.stone
             s.food = data.food
@@ -286,21 +292,6 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("e", .Interact)
     sub.shortcut("g", .Gather)
     sub.shortcut("j", .Journal)
-}
-
-pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
-    sub.shortcut("ArrowUp", .North)
-    sub.shortcut("w", .North)
-    sub.shortcut("ArrowDown", .South)
-    sub.shortcut("s", .South)
-    sub.shortcut("ArrowLeft", .West)
-    sub.shortcut("a", .West)
-    sub.shortcut("ArrowRight", .East)
-    sub.shortcut("d", .East)
-    sub.shortcut(" ", .Attack)
-    sub.shortcut("e", .Interact)
-    sub.shortcut("g", .Gather)
-    sub.shortcut("j", .Journal)
     sub.idb("save") { move result =>
         match result {
             .Ok(.Ok) => .SaveResult(true),
@@ -317,6 +308,7 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     seed: r.u64() ?? 1u64,
                     echoes_found: r.u64() ?? 0u64,
                     health: r.u64() ?? 10u64,
+                    max_health: r.u64() ?? 10u64,
                     wood: r.u64() ?? 0u64,
                     stone: r.u64() ?? 0u64,
                     food: r.u64() ?? 0u64,
@@ -361,7 +353,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.cls_text("div", "status-heading", "EXPEDITION")
             v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed}")
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
-            v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Day: ${s.day} · Layer: ${s.layer}")
+            v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
             if s.enemy_hp > 0u64 { v.cls_text("p", "danger-line", "HOSTILE PRESENCE · Vitality ${s.enemy_hp}") }
             v.cls_text("p", "hint", s.message)
