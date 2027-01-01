@@ -4,6 +4,8 @@ This page is an implementation inventory, not a promise that the complete game i
 
 ## Implemented foundations
 
+- **Discovery journal integrity:** The journal reports only the player's documented Echo count as confirmed evidence; pre-existing cosmological claims are no longer presented as player-confirmed facts. Its interpretation of Echo traces is explicitly labeled as theory.
+
 | System | Current implementation |
 |---|---|
 | World generation | Deterministic multi-scale elevation, moisture, temperature, six biome families, region and terrain classification |
