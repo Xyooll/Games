@@ -43,15 +43,15 @@ priv fn blended_field(x: u64, y: u64, seed: u64, salt: u64) -> u64 {
     (broad * 5u64 + medium * 3u64 + detail * 2u64) / 10u64
 }
 
-pub fn elevation_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn elevation_at(x: u64, y: u64, seed: u64) -> u64 {
     blended_field(x, y, seed, 11u64)
 }
 
-pub fn moisture_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn moisture_at(x: u64, y: u64, seed: u64) -> u64 {
     blended_field(x, y, seed, 101u64)
 }
 
-pub fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
     let latitude = if y > 2048u64 { y - 2048u64 } else { 2048u64 - y }
     // Clamp before subtraction: unsigned arithmetic must never wrap
     // at the polar edges of the finite world.
@@ -63,7 +63,7 @@ pub fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
 /// Biome identity is derived from continuous elevation, moisture and
 /// temperature fields rather than assigning a biome to a coarse grid cell.
 /// 0 grassland, 1 forest, 2 highlands, 3 wetland, 4 desert, 5 tundra.
-pub fn biome_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn biome_at(x: u64, y: u64, seed: u64) -> u64 {
     let elevation = elevation_at(x, y, seed)
     let moisture = moisture_at(x, y, seed)
     let temperature = temperature_at(x, y, seed)
@@ -75,12 +75,12 @@ pub fn biome_at(x: u64, y: u64, seed: u64) -> u64 {
     else { 0u64 }
 }
 
-pub fn region_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn region_at(x: u64, y: u64, seed: u64) -> u64 {
     biome_at(x, y, seed)
 }
 
 /// Tile classes: 0 water, 1 open ground, 2 forest, 3 stone, 4 Echo.
-pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
+priv fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
     let elevation = elevation_at(x, y, seed)
     let moisture = moisture_at(x, y, seed)
     let biome = biome_at(x, y, seed)
