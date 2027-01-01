@@ -335,12 +335,16 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "Discover three Echo traces before crossing layers." }
         },
         .Journal => {
-            s.journal_open = !s.journal_open
-            if s.journal_open {
-                let prefix = world_edit_prefix(s.seed, s.layer)
-                cmds.idb_keys("edit-list", "the-first-expanse", prefix,
-                    web.IdbKeysOptions { store: "kv", limit: 4096u32 })
-                s.message = "Checking recorded changes in this world layer..."
+            if io_pending(s) {
+                s.message = "Wait for the current save or load operation before opening the journal."
+            } else {
+                s.journal_open = !s.journal_open
+                if s.journal_open {
+                    let prefix = world_edit_prefix(s.seed, s.layer)
+                    cmds.idb_keys("edit-list", "the-first-expanse", prefix,
+                        web.IdbKeysOptions { store: "kv", limit: 4096u32 })
+                    s.message = "Checking recorded changes in this world layer..."
+                }
             }
         },
         .EditKeysLoaded(count) => {
