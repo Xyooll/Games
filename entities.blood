@@ -78,7 +78,7 @@ priv fn wildlife_home_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> En
     let min_y = if y>6u64 { y-1u64 } else { 6u64 }
     let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
     let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = EntityHome {}
+    let home = EntityHome {}
     for hx in min_x..(max_x+1u64) {
         for hy in min_y..(max_y+1u64) {
             if wildlife_at(hx,hy,seed,layer)
@@ -199,7 +199,7 @@ priv fn npc_home_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> EntityH
     let min_y = if y>6u64 { y-1u64 } else { 6u64 }
     let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
     let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
-    let mut home = EntityHome {}
+    let home = EntityHome {}
     for hx in min_x..(max_x+1u64) {
         for hy in min_y..(max_y+1u64) {
             if npc_at(hx,hy,seed,layer)
@@ -312,4 +312,4 @@ priv fn sanitize_save(mut data: SaveData) -> SaveData {
     data
 }
 
-/// Quintic-free smooth interpolation over a 0..64 lattice interval.
+// Quintic-free smooth interpolation over a 0..64 lattice interval.
