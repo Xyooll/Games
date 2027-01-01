@@ -808,6 +808,8 @@ test "rest is blocked while any world persistence operation is pending" {
     assert rest_is_blocked(State { wildlife_pending:true })
     assert rest_is_blocked(State { npc_pending:true })
     assert rest_is_blocked(State { settlement_pending:true })
+    assert rest_is_blocked(State { save_pending:true })
+    assert rest_is_blocked(State { load_pending:true })
 }
 
 
