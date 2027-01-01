@@ -273,19 +273,50 @@ pub fn chunk_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
 /// Stable identity for a hostile manifestation at one world/layer coordinate.
 /// Load the persisted edit index for the chunk containing the player.
 priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
-    if s.chunk_cache_loaded && s.chunk_cache_x == chunk_x(x)
-        && s.chunk_cache_y == chunk_y(y)
-        && s.chunk_cache_seed == s.seed && s.chunk_cache_layer == s.layer {
-        let slot = chunk_tile_index(x, y)
-        if slot < 64u64 { s.chunk_edit_mask_a = chunk_edit_mask_add(s.chunk_edit_mask_a, slot) }
-        else if slot < 128u64 { s.chunk_edit_mask_b = chunk_edit_mask_add(s.chunk_edit_mask_b, slot - 64u64) }
-        else if slot < 192u64 { s.chunk_edit_mask_c = chunk_edit_mask_add(s.chunk_edit_mask_c, slot - 128u64) }
-        else if slot < 256u64 { s.chunk_edit_mask_d = chunk_edit_mask_add(s.chunk_edit_mask_d, slot - 192u64) }
+    if s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
+        let cx = chunk_x(x)
+        let cy = chunk_y(y)
+        let dx = if cx >= s.chunk_window_x { cx - s.chunk_window_x } else { 9u64 }
+        let dy = if cy >= s.chunk_window_y { cy - s.chunk_window_y } else { 9u64 }
+        let index = if dx == 0u64 && dy == 0u64 { 4u64 }
+            else if dx == 0u64 && dy == 1u64 { 7u64 }
+            else if dx == 1u64 && dy == 0u64 { 5u64 }
+            else if dx == 1u64 && dy == 1u64 { 8u64 }
+            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y { 3u64 }
+            else if s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y && cx == s.chunk_window_x { 1u64 }
+            else if s.chunk_window_x > 0u64 && s.chunk_window_y > 0u64 && cx + 1u64 == s.chunk_window_x && cy + 1u64 == s.chunk_window_y { 0u64 }
+            else if cx == s.chunk_window_x + 1u64 && s.chunk_window_y > 0u64 && cy + 1u64 == s.chunk_window_y { 2u64 }
+            else if s.chunk_window_x > 0u64 && cx + 1u64 == s.chunk_window_x && cy == s.chunk_window_y + 1u64 { 6u64 }
+            else { 9u64 }
+        let slot = chunk_tile_index(x,y)
+        let mut mask = if index == 0u64 { s.chunk_window_0 }
+            else if index == 1u64 { s.chunk_window_1 }
+            else if index == 2u64 { s.chunk_window_2 }
+            else if index == 3u64 { s.chunk_window_3 }
+            else if index == 4u64 { s.chunk_window_4 }
+            else if index == 5u64 { s.chunk_window_5 }
+            else if index == 6u64 { s.chunk_window_6 }
+            else if index == 7u64 { s.chunk_window_7 }
+            else if index == 8u64 { s.chunk_window_8 }
+            else { ChunkEditMask {} }
+        if index < 9u64 {
+            if slot < 64u64 { mask.a = chunk_edit_mask_add(mask.a,slot) }
+            else if slot < 128u64 { mask.b = chunk_edit_mask_add(mask.b,slot-64u64) }
+            else if slot < 192u64 { mask.c = chunk_edit_mask_add(mask.c,slot-128u64) }
+            else { mask.d = chunk_edit_mask_add(mask.d,slot-192u64) }
+            if index == 0u64 { s.chunk_window_0 = mask }
+            else if index == 1u64 { s.chunk_window_1 = mask }
+            else if index == 2u64 { s.chunk_window_2 = mask }
+            else if index == 3u64 { s.chunk_window_3 = mask }
+            else if index == 4u64 { s.chunk_window_4 = mask }
+            else if index == 5u64 { s.chunk_window_5 = mask }
+            else if index == 6u64 { s.chunk_window_6 = mask }
+            else if index == 7u64 { s.chunk_window_7 = mask }
+            else { s.chunk_window_8 = mask }
+        }
     }
 }
 
-/// Queue all valid chunks in the player's 3×3 neighborhood. The nine
-/// independent IndexedDB requests run concurrently; movement waits for all.
 priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
     let cx = chunk_x(s.x)
     let cy = chunk_y(s.y)
@@ -308,7 +339,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         s.chunk_window_7 = ChunkEditMask {}
         s.chunk_window_8 = ChunkEditMask {}
         s.chunk_window_pending = 0u64
-        if chunk_is_in_world(if cx > 0u64 { cx - 1u64 } else { 0u64 }, if cy > 0u64 { cy - 1u64 } else { 0u64 }) {
+        if cx > 0u64 && cy > 0u64 {
             let x0 = if cx > 0u64 { cx - 1u64 } else { 0u64 }
             let y0 = if cy > 0u64 { cy - 1u64 } else { 0u64 }
             cmds.idb_keys("chunk-cache-0", "the-first-expanse", chunk_edit_prefix(s.seed,s.layer,x0,y0), web.IdbKeysOptions { store:"kv", limit:256u32 })
@@ -322,7 +353,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx+1u64,cy-1u64),web.IdbKeysOptions { store:"kv",limit:256u32 })
             s.chunk_window_pending += 1u64
         }
-        if cx > 0u64 && cy < 255u64 {
+        if cx > 0u64 && cy < 256u64 {
             cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx-1u64,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
             s.chunk_window_pending += 1u64
         }
