@@ -14,6 +14,7 @@ pub struct State {
     pub health: u64 = 10u64
     pub max_health: u64 = 10u64
     pub essence: u64 = 0u64
+    pub discovery_mask: u64 = 0u64
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -44,6 +45,7 @@ pub struct SaveData {
     pub day: u64 = 1u64
     pub layer: u64 = 0u64
     pub essence: u64 = 0u64
+    pub discovery_mask: u64 = 0u64
 }
 
 @derive(Copy, Eq, Show)
@@ -144,6 +146,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.max_health = 10u64
             s.health = s.max_health
             s.essence = 0u64
+            s.discovery_mask = 0u64
             s.wood = 0u64
             s.stone = 0u64
             s.food = 0u64
@@ -200,10 +203,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .Interact => {
             if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
-                s.echoes_found += 1u64
-                s.essence += 1u64
-                s.xp += 5u64
-                s.message = "An Echo enters your journal: memory persists."
+                let echo_slot = (s.x * 13u64 + s.y * 7u64 + s.seed * 3u64 + s.layer * 5u64) % 64u64
+                let echo_bit = 1u64 << echo_slot
+                if (s.discovery_mask & echo_bit) == 0u64 {
+                    s.discovery_mask = s.discovery_mask | echo_bit
+                    s.echoes_found += 1u64
+                    s.essence += 1u64
+                    s.xp += 5u64
+                    s.message = "An Echo enters your journal: memory persists."
+                } else {
+                    s.message = "This Echo has already been recorded."
+                }
             } else {
                 s.message = "Nothing responds. Search for traces and unusual places."
             }
@@ -253,6 +263,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             w.u64(s.day)
             w.u64(s.layer)
             w.u64(s.essence)
+            w.u64(s.discovery_mask)
             cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
             s.message = "Saving expedition to this browser..."
         },
@@ -280,6 +291,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.day = data.day
             s.layer = data.layer
             s.essence = data.essence
+            s.discovery_mask = data.discovery_mask
             s.enemy_hp = 0u64
             s.message = "Saved expedition restored."
         },
@@ -341,6 +353,7 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     day: r.u64() ?? 1u64,
                     layer: r.u64() ?? 0u64,
                     essence: r.u64() ?? 0u64,
+                    discovery_mask: r.u64() ?? 0u64,
                 })
             },
             _ => .LoadMissing,
