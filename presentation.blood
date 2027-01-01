@@ -55,6 +55,15 @@ priv fn world_grid_class(tick: u64, weather: u64) -> str {
     "world-grid ${phase_class} ${weather_class}"
 }
 
+/// Distinguish active and resting wildlife using the world's 24-tick day.
+priv fn wildlife_tile_class(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> str {
+    if wildlife_activity_at(x,y,seed,layer,tick) {
+        "tile wildlife wildlife-active"
+    } else {
+        "tile wildlife wildlife-resting"
+    }
+}
+
 /// Render the species saved by the last successful field observation.
 priv fn wildlife_observation_label(s: State) -> str {
     "Field observation: ${wildlife_name(s.wildlife_species)}"
@@ -272,7 +281,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                             } else if npc_roams_to(wx,wy,s.seed,s.layer,s.world_ticks) {
                                 v.cls_text("span", "tile npc", "♙")
                             } else if wildlife_roams_to(wx,wy,s.seed,s.layer,s.world_ticks) {
-                                v.cls_text("span", "tile wildlife", "♢")
+                                v.cls_text("span", wildlife_tile_class(wx,wy,s.seed,s.layer,s.world_ticks), "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
                             } else {
