@@ -23,5 +23,13 @@ Package {
                 path: "pkg/web/build"
             }
         }
+        Dep {
+            name: "web.runtime"
+            source: .Git {
+                url: "https://github.com/anomalyco/blood-web.git"
+                rev: "6584f92cfdea503d8c436a8d6c6c21040738aab4"
+                path: "pkg/web/runtime"
+            }
+        }
     ]
 }
