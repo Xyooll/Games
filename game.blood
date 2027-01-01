@@ -14,17 +14,32 @@ pub struct ChunkEditMask {
     pub d: u64 = 0u64
 }
 
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct ChunkTerrain {
+    pub water: ChunkEditMask = ChunkEditMask {}
+    pub ground: ChunkEditMask = ChunkEditMask {}
+    pub forest: ChunkEditMask = ChunkEditMask {}
+    pub stone: ChunkEditMask = ChunkEditMask {}
+    pub echo: ChunkEditMask = ChunkEditMask {}
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct ChunkCacheEntry {
+    pub terrain: ChunkTerrain = ChunkTerrain {}
+    pub edits: ChunkEditMask = ChunkEditMask {}
+}
+
 @derive(Copy, Eq, Show, Default)
 pub struct ChunkWindowData {
-    pub m0: ChunkEditMask = ChunkEditMask {}
-    pub m1: ChunkEditMask = ChunkEditMask {}
-    pub m2: ChunkEditMask = ChunkEditMask {}
-    pub m3: ChunkEditMask = ChunkEditMask {}
-    pub m4: ChunkEditMask = ChunkEditMask {}
-    pub m5: ChunkEditMask = ChunkEditMask {}
-    pub m6: ChunkEditMask = ChunkEditMask {}
-    pub m7: ChunkEditMask = ChunkEditMask {}
-    pub m8: ChunkEditMask = ChunkEditMask {}
+    pub m0: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m1: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m2: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m3: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m4: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m5: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m6: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m7: ChunkCacheEntry = ChunkCacheEntry {}
+    pub m8: ChunkCacheEntry = ChunkCacheEntry {}
 }
 
 @derive(Copy, Eq, Show, Default, web.Wire)
@@ -63,15 +78,15 @@ pub struct State {
     pub chunk_window_y: u64 = 0u64
     pub chunk_window_seed: u64 = 0u64
     pub chunk_window_layer: u64 = 0u64
-    pub chunk_window_0: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_1: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_2: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_3: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_4: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_5: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_6: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_7: ChunkEditMask = ChunkEditMask {}
-    pub chunk_window_8: ChunkEditMask = ChunkEditMask {}
+    pub chunk_window_0: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_1: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_2: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_3: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_4: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_5: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_6: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_7: ChunkCacheEntry = ChunkCacheEntry {}
+    pub chunk_window_8: ChunkCacheEntry = ChunkCacheEntry {}
     pub journal_open: bool = false
     pub message: str = "The Expanse awaits."
 }
@@ -272,6 +287,40 @@ pub fn chunk_edit_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
     mask
 }
 
+pub fn chunk_mask_add_slot(mut mask: ChunkEditMask, slot: u64) -> ChunkEditMask {
+    if slot < 64u64 { mask.a = chunk_edit_mask_add(mask.a,slot) }
+    else if slot < 128u64 { mask.b = chunk_edit_mask_add(mask.b,slot-64u64) }
+    else if slot < 192u64 { mask.c = chunk_edit_mask_add(mask.c,slot-128u64) }
+    else if slot < 256u64 { mask.d = chunk_edit_mask_add(mask.d,slot-192u64) }
+    mask
+}
+pub fn chunk_mask_has_slot(mask: ChunkEditMask, slot: u64) -> bool {
+    if slot < 64u64 { chunk_edit_mask_has(mask.a,slot) }
+    else if slot < 128u64 { chunk_edit_mask_has(mask.b,slot-64u64) }
+    else if slot < 192u64 { chunk_edit_mask_has(mask.c,slot-128u64) }
+    else if slot < 256u64 { chunk_edit_mask_has(mask.d,slot-192u64) }
+    else { false }
+}
+pub fn chunk_terrain_generate(cx: u64, cy: u64, seed: u64, layer: u64) -> ChunkTerrain {
+    let mut terrain = ChunkTerrain {}
+    for slot in 0u64..256u64 {
+        let kind = chunk_tile_at(cx,cy,slot,seed,layer)
+        if kind == 0u64 { terrain.water = chunk_mask_add_slot(terrain.water,slot) }
+        else if kind == 1u64 { terrain.ground = chunk_mask_add_slot(terrain.ground,slot) }
+        else if kind == 2u64 { terrain.forest = chunk_mask_add_slot(terrain.forest,slot) }
+        else if kind == 3u64 { terrain.stone = chunk_mask_add_slot(terrain.stone,slot) }
+        else { terrain.echo = chunk_mask_add_slot(terrain.echo,slot) }
+    }
+    terrain
+}
+pub fn chunk_terrain_kind(terrain: ChunkTerrain, slot: u64) -> u64 {
+    if chunk_mask_has_slot(terrain.water,slot) { 0u64 }
+    else if chunk_mask_has_slot(terrain.ground,slot) { 1u64 }
+    else if chunk_mask_has_slot(terrain.forest,slot) { 2u64 }
+    else if chunk_mask_has_slot(terrain.stone,slot) { 3u64 }
+    else { 4u64 }
+}
+
 /// Prefix for persisted edits belonging to one chunk. This makes chunk-local
 /// edit snapshots retrievable without scanning the entire world layer.
 pub fn chunk_edit_prefix(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
@@ -288,44 +337,30 @@ pub fn chunk_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
 /// Load the persisted edit index for the chunk containing the player.
 priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
     if s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
-        let cx = chunk_x(x)
-        let cy = chunk_y(y)
-        let index = chunk_window_index(cx, cy, s.chunk_window_x, s.chunk_window_y)
+        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
         let slot = chunk_tile_index(x,y)
-        let mut mask = if index == 0u64 { s.chunk_window_0 }
-            else if index == 1u64 { s.chunk_window_1 }
-            else if index == 2u64 { s.chunk_window_2 }
-            else if index == 3u64 { s.chunk_window_3 }
-            else if index == 4u64 { s.chunk_window_4 }
-            else if index == 5u64 { s.chunk_window_5 }
-            else if index == 6u64 { s.chunk_window_6 }
-            else if index == 7u64 { s.chunk_window_7 }
-            else if index == 8u64 { s.chunk_window_8 }
-            else { ChunkEditMask {} }
+        let mut entry = if index == 0u64 { s.chunk_window_0 } else if index == 1u64 { s.chunk_window_1 }
+            else if index == 2u64 { s.chunk_window_2 } else if index == 3u64 { s.chunk_window_3 }
+            else if index == 4u64 { s.chunk_window_4 } else if index == 5u64 { s.chunk_window_5 }
+            else if index == 6u64 { s.chunk_window_6 } else if index == 7u64 { s.chunk_window_7 }
+            else if index == 8u64 { s.chunk_window_8 } else { ChunkCacheEntry {} }
         if index < 9u64 {
-            if slot < 64u64 { mask.a = chunk_edit_mask_add(mask.a,slot) }
-            else if slot < 128u64 { mask.b = chunk_edit_mask_add(mask.b,slot-64u64) }
-            else if slot < 192u64 { mask.c = chunk_edit_mask_add(mask.c,slot-128u64) }
-            else { mask.d = chunk_edit_mask_add(mask.d,slot-192u64) }
-            if index == 0u64 { s.chunk_window_0 = mask }
-            else if index == 1u64 { s.chunk_window_1 = mask }
-            else if index == 2u64 { s.chunk_window_2 = mask }
-            else if index == 3u64 { s.chunk_window_3 = mask }
-            else if index == 4u64 { s.chunk_window_4 = mask }
-            else if index == 5u64 { s.chunk_window_5 = mask }
-            else if index == 6u64 { s.chunk_window_6 = mask }
-            else if index == 7u64 { s.chunk_window_7 = mask }
-            else { s.chunk_window_8 = mask }
+            entry.edits = chunk_mask_add_slot(entry.edits,slot)
+            if index == 0u64 { s.chunk_window_0=entry } else if index == 1u64 { s.chunk_window_1=entry }
+            else if index == 2u64 { s.chunk_window_2=entry } else if index == 3u64 { s.chunk_window_3=entry }
+            else if index == 4u64 { s.chunk_window_4=entry } else if index == 5u64 { s.chunk_window_5=entry }
+            else if index == 6u64 { s.chunk_window_6=entry } else if index == 7u64 { s.chunk_window_7=entry }
+            else { s.chunk_window_8=entry }
         }
     }
 }
 
-priv fn chunk_window_mask(data: ChunkWindowData, index: u64) -> ChunkEditMask {
+priv fn chunk_window_entry(data: ChunkWindowData, index: u64) -> ChunkCacheEntry {
     if index == 0u64 { data.m0 } else if index == 1u64 { data.m1 }
     else if index == 2u64 { data.m2 } else if index == 3u64 { data.m3 }
     else if index == 4u64 { data.m4 } else if index == 5u64 { data.m5 }
     else if index == 6u64 { data.m6 } else if index == 7u64 { data.m7 }
-    else if index == 8u64 { data.m8 } else { ChunkEditMask {} }
+    else if index == 8u64 { data.m8 } else { ChunkCacheEntry {} }
 }
 
 /// Reuse overlapping chunks; fetch only newly exposed chunks in parallel.
@@ -353,69 +388,69 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let x0=cx-1u64
             let y0=cy-1u64
             let previous=chunk_window_index(x0,y0,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_mask(old,previous) }
-            else { s.chunk_window_0=ChunkEditMask {}; cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_0=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_entry(old,previous) }
+            else { s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_0=ChunkCacheEntry {} }
 
         if cy > 0u64 {
             let x1=cx
             let y1=cy-1u64
             let previous=chunk_window_index(x1,y1,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_mask(old,previous) }
-            else { s.chunk_window_1=ChunkEditMask {}; cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_1=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_entry(old,previous) }
+            else { s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_1=ChunkCacheEntry {} }
 
         if cx < 255u64 && cy > 0u64 {
             let x2=cx+1u64
             let y2=cy-1u64
             let previous=chunk_window_index(x2,y2,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_mask(old,previous) }
-            else { s.chunk_window_2=ChunkEditMask {}; cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_2=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_entry(old,previous) }
+            else { s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_2=ChunkCacheEntry {} }
 
         if cx > 0u64 {
             let x3=cx-1u64
             let y3=cy
             let previous=chunk_window_index(x3,y3,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_mask(old,previous) }
-            else { s.chunk_window_3=ChunkEditMask {}; cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_3=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_entry(old,previous) }
+            else { s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_3=ChunkCacheEntry {} }
 
         let previous4=chunk_window_index(cx,cy,old_x,old_y)
-        if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_mask(old,previous4) }
-        else { s.chunk_window_4=ChunkEditMask {}; cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_entry(old,previous4) }
+        else { s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
 
         if cx < 255u64 {
             let x5=cx+1u64
             let y5=cy
             let previous=chunk_window_index(x5,y5,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_mask(old,previous) }
-            else { s.chunk_window_5=ChunkEditMask {}; cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_5=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_entry(old,previous) }
+            else { s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_5=ChunkCacheEntry {} }
 
         if cx > 0u64 && cy < 255u64 {
             let x6=cx-1u64
             let y6=cy+1u64
             let previous=chunk_window_index(x6,y6,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_mask(old,previous) }
-            else { s.chunk_window_6=ChunkEditMask {}; cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_6=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_entry(old,previous) }
+            else { s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_6=ChunkCacheEntry {} }
 
         if cy < 255u64 {
             let x7=cx
             let y7=cy+1u64
             let previous=chunk_window_index(x7,y7,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_mask(old,previous) }
-            else { s.chunk_window_7=ChunkEditMask {}; cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_7=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_entry(old,previous) }
+            else { s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_7=ChunkCacheEntry {} }
 
         if cx < 255u64 && cy < 255u64 {
             let x8=cx+1u64
             let y8=cy+1u64
             let previous=chunk_window_index(x8,y8,old_x,old_y)
-            if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_mask(old,previous) }
-            else { s.chunk_window_8=ChunkEditMask {}; cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
-        } else { s.chunk_window_8=ChunkEditMask {} }
+            if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_entry(old,previous) }
+            else { s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {} }; cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:256u32 }); s.chunk_window_pending += 1u64 }
+        } else { s.chunk_window_8=ChunkCacheEntry {} }
 
         s.chunk_load_pending = s.chunk_window_pending > 0u64
         s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -426,26 +461,26 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
 pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
     if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
     else {
-        let cx = chunk_x(x)
-        let cy = chunk_y(y)
-        let slot = chunk_tile_index(x,y)
-        let index = chunk_window_index(cx, cy, s.chunk_window_x, s.chunk_window_y)
-        let mask = if index == 0u64 { s.chunk_window_0 }
-            else if index == 1u64 { s.chunk_window_1 }
-            else if index == 2u64 { s.chunk_window_2 }
-            else if index == 3u64 { s.chunk_window_3 }
-            else if index == 4u64 { s.chunk_window_4 }
-            else if index == 5u64 { s.chunk_window_5 }
-            else if index == 6u64 { s.chunk_window_6 }
-            else if index == 7u64 { s.chunk_window_7 }
-            else if index == 8u64 { s.chunk_window_8 }
-            else { ChunkEditMask {} }
-        if index > 8u64 { false }
-        else if slot < 64u64 { chunk_edit_mask_has(mask.a,slot) }
-        else if slot < 128u64 { chunk_edit_mask_has(mask.b,slot-64u64) }
-        else if slot < 192u64 { chunk_edit_mask_has(mask.c,slot-128u64) }
-        else { chunk_edit_mask_has(mask.d,slot-192u64) }
+        let index=chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let entry=if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
+            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
+            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
+            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
+            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
+        index < 9u64 && chunk_mask_has_slot(entry.edits,chunk_tile_index(x,y))
     }
+}
+pub fn chunk_window_terrain(s: State, x: u64, y: u64) -> u64 {
+    if s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
+        let index=chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let entry=if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
+            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
+            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
+            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
+            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
+        if index < 9u64 { chunk_terrain_kind(entry.terrain,chunk_tile_index(x,y)) }
+        else { terrain_at(x,y,s.seed+s.layer*997u64) }
+    } else { terrain_at(x,y,s.seed+s.layer*997u64) }
 }
 
 pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
@@ -818,55 +853,55 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.message = "World history could not be enumerated. Existing records remain intact."
         },
                 .ChunkEditsLoaded0(mask) => {
-            s.chunk_window_0 = mask
+            s.chunk_window_0.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded1(mask) => {
-            s.chunk_window_1 = mask
+            s.chunk_window_1.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded2(mask) => {
-            s.chunk_window_2 = mask
+            s.chunk_window_2.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded3(mask) => {
-            s.chunk_window_3 = mask
+            s.chunk_window_3.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded4(mask) => {
-            s.chunk_window_4 = mask
+            s.chunk_window_4.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded5(mask) => {
-            s.chunk_window_5 = mask
+            s.chunk_window_5.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded6(mask) => {
-            s.chunk_window_6 = mask
+            s.chunk_window_6.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded7(mask) => {
-            s.chunk_window_7 = mask
+            s.chunk_window_7.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
         .ChunkEditsLoaded8(mask) => {
-            s.chunk_window_8 = mask
+            s.chunk_window_8.edits = mask
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -1245,7 +1280,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                             if wx == s.x && wy == s.y {
                                 v.cls_text("span", "tile player", "◆")
                             } else {
-                                let mut kind = terrain_at(wx, wy, world_seed)
+                                let mut kind = chunk_window_terrain(s, wx, wy)
                                 if chunk_window_tile_edited(s, wx, wy) { kind = 1u64 }
                                 v.cls_text("span", tile_class(kind), tile_symbol(kind))
                             }
