@@ -4,6 +4,19 @@ namespace game
 // ============================================================================
 // PRESENTATION — tile styling, symbols, HUD, and rendered views
 // ============================================================================
+/// Convert a 0..12 viewport offset into a finite-world coordinate.
+/// The viewport may extend beyond the world edge; clamp rather than allowing
+/// unsigned subtraction to wrap or sampling procedural terrain past 4095.
+priv fn view_world_coordinate(center: u64, offset: u64) -> u64 {
+    if offset < 6u64 {
+        let distance = 6u64 - offset
+        if center > distance { center - distance } else { 0u64 }
+    } else {
+        let value = center + (offset - 6u64)
+        if value > 4095u64 { 4095u64 } else { value }
+    }
+}
+
 priv fn tile_class(kind: u64) -> str {
     if kind == 0u64 { "tile water" }
     else if kind == 1u64 { "tile grass" }
@@ -220,8 +233,8 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                 for row in 0u64..13u64 {
                     v.cls("div", "world-row") { v =>
                         for col in 0u64..13u64 {
-                            let wx = s.x + col - 6u64
-                            let wy = s.y + row - 6u64
+                            let wx = view_world_coordinate(s.x, col)
+                            let wy = view_world_coordinate(s.y, row)
                             if wx == s.x && wy == s.y {
                                 v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
                             } else if chunk_window_has_container(s,wx,wy) {
