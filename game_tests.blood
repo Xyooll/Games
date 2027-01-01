@@ -1055,3 +1055,26 @@ test "legacy traveler stages remain safe when advancing" {
     assert npc_next_relationship_stage(2u64) <= 3u64
     assert npc_next_relationship_stage(3u64) == 3u64
 }
+
+
+test "world interactions are blocked by every pending persistence transaction" {
+    assert !world_transaction_pending(State {})
+    assert world_transaction_pending(State { echo_check_pending:true })
+    assert world_transaction_pending(State { edit_check_pending:true })
+    assert world_transaction_pending(State { chunk_load_pending:true })
+    assert world_transaction_pending(State { enemy_check_pending:true })
+    assert world_transaction_pending(State { enemy_record_pending:true })
+    assert world_transaction_pending(State { campfire_pending:true })
+    assert world_transaction_pending(State { container_pending:true })
+    assert world_transaction_pending(State { wildlife_pending:true })
+    assert world_transaction_pending(State { npc_pending:true })
+    assert world_transaction_pending(State { settlement_pending:true })
+    assert world_transaction_pending(State { save_pending:true })
+    assert world_transaction_pending(State { load_pending:true })
+}
+
+test "rest and interaction share the same transaction exclusion rule" {
+    assert rest_is_blocked(State { npc_pending:true }) == world_transaction_pending(State { npc_pending:true })
+    assert rest_is_blocked(State { settlement_pending:true }) == world_transaction_pending(State { settlement_pending:true })
+    assert rest_is_blocked(State { save_pending:true }) == world_transaction_pending(State { save_pending:true })
+}
