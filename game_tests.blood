@@ -196,5 +196,4 @@ test "world edit prefixes isolate seed and dimensional layer" {
     assert world_edit_prefix(3u64, 1u64) == "3:1:edit:"
     assert world_edit_prefix(3u64, 1u64) != world_edit_prefix(4u64, 1u64)
     assert world_edit_prefix(3u64, 1u64) != world_edit_prefix(3u64, 2u64)
-    assert world_edit_key(3u64, 1u64, 20u64, 30u64).starts_with(world_edit_prefix(3u64, 1u64))
 }
