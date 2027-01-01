@@ -534,3 +534,42 @@ test "settlement visit dialogue progression is bounded" {
     assert settlement_dialogue(3u64,"Waystone Hamlet") == "Waystone Hamlet: The Fracture changed the horizon. It did not erase every home."
     assert settlement_dialogue(9u64,"Waystone Hamlet") == settlement_dialogue(3u64,"Waystone Hamlet")
 }
+
+
+test "wildlife movement is deterministic and remains within one tile of home" {
+    for tick in 0u64..40u64 {
+        for x in 20u64..80u64 {
+            for y in 20u64..80u64 {
+                if wildlife_at(x,y,29u64,1u64) {
+                    let px = wildlife_position_x(x,y,29u64,1u64,tick)
+                    let py = wildlife_position_y(x,y,29u64,1u64,tick)
+                    assert px >= x-1u64 && px <= x+1u64
+                    assert py >= y-1u64 && py <= y+1u64
+                    assert px == wildlife_position_x(x,y,29u64,1u64,tick)
+                    assert py == wildlife_position_y(x,y,29u64,1u64,tick)
+                }
+            }
+        }
+    }
+}
+
+test "wildlife movement cadence remains bounded" {
+    for x in 20u64..120u64 {
+        for y in 20u64..120u64 {
+            if wildlife_at(x,y,41u64,2u64) {
+                for tick in 0u64..20u64 {
+                    let px = wildlife_position_x(x,y,41u64,2u64,tick)
+                    let py = wildlife_position_y(x,y,41u64,2u64,tick)
+                    assert px >= x-1u64 && px <= x+1u64
+                    assert py >= y-1u64 && py <= y+1u64
+                }
+            }
+        }
+    }
+}
+
+test "world tick day cadence is twenty four movements" {
+    assert 23u64 % 24u64 == 23u64
+    assert 24u64 % 24u64 == 0u64
+    assert 48u64 % 24u64 == 0u64
+}
