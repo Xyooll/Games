@@ -34,7 +34,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Settlements | Population, ownership, construction, production, faction control and evolution |
 | Time and weather | Continuous or autonomous simulation, lighting, sky transitions, weather visuals and movement effects |
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
-| Dimensional layers | Full content and distinct gameplay across all five layers |
+| Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
 | Audio/accessibility | Sound, accessibility review and comprehensive mobile usability |
 | Quality assurance | Automated execution, browser runtime testing, save recovery testing and performance profiling |
 
