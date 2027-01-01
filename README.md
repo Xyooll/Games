@@ -21,7 +21,7 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
 - Fog and storms strengthen hostile encounters.
 
-The regional terrain model is an intermediate implementation. True hybrid region/chunk streaming, seamless terrain blending, persistent world edits, richer entities and full quest/content systems remain in development.
+The regional terrain model is an intermediate implementation. The current 3×3 cache stores compact base-terrain snapshots and streams persistent edit ledgers with overlap reuse; seamless terrain blending, persistent structures and settlements, richer entities and full quest/content systems remain in development.
 
 ## Technology
 
