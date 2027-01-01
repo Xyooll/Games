@@ -1,1 +1,0 @@
-One-time validation trigger for The First Expanse. Do not modify this file unless an additional Actions run is explicitly approved.
