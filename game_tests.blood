@@ -809,3 +809,25 @@ test "rest is blocked while any world persistence operation is pending" {
     assert rest_is_blocked(State { npc_pending:true })
     assert rest_is_blocked(State { settlement_pending:true })
 }
+
+
+// ============================================================================
+// SHARED EXPERIENCE AND LEVEL PROGRESSION
+// ============================================================================
+test "Echo experience can trigger the same level-up as combat experience" {
+    let mut s = State { xp:28u64, level:1u64, health:4u64, max_health:10u64 }
+    award_experience(mut s,5u64)
+    assert s.level == 2u64
+    assert s.xp == 3u64
+    assert s.max_health == 12u64
+    assert s.health == 12u64
+}
+
+test "experience below the next threshold accumulates without a level-up" {
+    let mut s = State { xp:10u64, level:2u64, health:6u64, max_health:12u64 }
+    award_experience(mut s,5u64)
+    assert s.level == 2u64
+    assert s.xp == 15u64
+    assert s.max_health == 12u64
+    assert s.health == 6u64
+}
