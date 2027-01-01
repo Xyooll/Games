@@ -41,3 +41,11 @@ jobs:
         run: |
           blood run site.main -- target/site
           test -s target/site/index.html
+
+      - name: Upload browser build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-expanse-browser-build
+          path: target/site/
+          if-no-files-found: error
+          retention-days: 7
