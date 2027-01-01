@@ -871,3 +871,61 @@ test "field observation label uses the stored species after the player moves" {
     let s = State { x:400u64, y:300u64, world_ticks:99u64, wildlife_seen:true, wildlife_species:3u64 }
     assert wildlife_observation_label(s) == "Field observation: Lumen fox"
 }
+
+
+// ============================================================================
+// WILDLIFE DAILY ECOLOGY — SPECIES ACTIVITY CYCLES
+// ============================================================================
+test "grazers and hares are active during the daylight window" {
+    assert !wildlife_is_active(0u64,4u64)
+    assert wildlife_is_active(0u64,5u64)
+    assert wildlife_is_active(0u64,18u64)
+    assert !wildlife_is_active(0u64,19u64)
+    assert !wildlife_is_active(1u64,4u64)
+    assert wildlife_is_active(1u64,12u64)
+    assert !wildlife_is_active(1u64,20u64)
+}
+
+test "striders are active at dawn and dusk" {
+    assert !wildlife_is_active(2u64,3u64)
+    assert wildlife_is_active(2u64,4u64)
+    assert wildlife_is_active(2u64,7u64)
+    assert !wildlife_is_active(2u64,8u64)
+    assert wildlife_is_active(2u64,17u64)
+    assert wildlife_is_active(2u64,21u64)
+    assert !wildlife_is_active(2u64,22u64)
+}
+
+test "lumen foxes are active overnight across midnight" {
+    assert wildlife_is_active(3u64,19u64)
+    assert wildlife_is_active(3u64,23u64)
+    assert wildlife_is_active(3u64,0u64)
+    assert wildlife_is_active(3u64,4u64)
+    assert !wildlife_is_active(3u64,5u64)
+    assert !wildlife_is_active(3u64,12u64)
+}
+
+test "wildlife activity wraps hours outside the day range" {
+    assert wildlife_is_active(3u64,24u64) == wildlife_is_active(3u64,0u64)
+    assert wildlife_is_active(0u64,29u64) == wildlife_is_active(0u64,5u64)
+}
+
+test "wildlife activity at a roaming tile resolves the home species" {
+    let mut found=false
+    for tick in 0u64..24u64 {
+        for x in 20u64..160u64 {
+            for y in 20u64..160u64 {
+                if wildlife_at(x,y,43u64,2u64) {
+                    let px=wildlife_position_x(x,y,43u64,2u64,tick)
+                    let py=wildlife_position_y(x,y,43u64,2u64,tick)
+                    if wildlife_roams_to(px,py,43u64,2u64,tick) {
+                        let species=wildlife_species_roaming_at(px,py,43u64,2u64,tick)
+                        assert wildlife_activity_at(px,py,43u64,2u64,tick)==wildlife_is_active(species,tick)
+                        found=true
+                    }
+                }
+            }
+        }
+    }
+    assert found
+}
