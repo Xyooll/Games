@@ -147,11 +147,24 @@ priv fn npc_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
         && walkable(terrain_at(x,y,seed+layer*997u64))
 }
 
+/// Biome-derived traveler routines use the shared 24-tick world day.
+/// These provisional schedules distinguish existing traveler roles.
+priv fn npc_schedule_active(biome: u64, hour: u64) -> bool {
+    let h = hour % 24u64
+    if biome == 0u64 { h >= 6u64 && h < 21u64 }
+    else if biome == 1u64 { h >= 5u64 && h < 19u64 }
+    else if biome == 2u64 { h >= 7u64 && h < 18u64 }
+    else if biome == 3u64 { h >= 4u64 && h < 20u64 }
+    else if biome == 4u64 { h >= 6u64 && h < 19u64 }
+    else { h >= 8u64 && h < 17u64 }
+}
+
 /// Travelers follow a deterministic five-position local route. Their home
 /// coordinate remains the persistent identity regardless of their current tile.
 priv fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
-    let phase = (tick/cadence)%5u64
+    let biome = biome_at(home_x,home_y,seed+layer*997u64)
+    let phase = if npc_schedule_active(biome,tick) { (tick/cadence)%5u64 } else { 0u64 }
     let candidate = if phase==2u64 { home_x+1u64 }
         else if phase==4u64 { home_x-1u64 }
         else { home_x }
@@ -160,7 +173,8 @@ priv fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u6
 
 priv fn npc_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
-    let phase = (tick/cadence)%5u64
+    let biome = biome_at(home_x,home_y,seed+layer*997u64)
+    let phase = if npc_schedule_active(biome,tick) { (tick/cadence)%5u64 } else { 0u64 }
     let candidate = if phase==1u64 { home_y-1u64 }
         else if phase==3u64 { home_y+1u64 }
         else { home_y }
@@ -213,6 +227,13 @@ priv fn npc_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
         }
     }
     home
+}
+
+/// True when the traveler occupying a tile is within its biome routine.
+priv fn npc_active_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let hx = npc_home_x_at(x,y,seed,layer,tick)
+    let hy = npc_home_y_at(x,y,seed,layer,tick)
+    npc_schedule_active(biome_at(hx,hy,seed+layer*997u64),tick)
 }
 
 priv fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
