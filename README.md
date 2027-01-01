@@ -13,7 +13,9 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Hostile encounters with health, attack and experience progression.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
-- Seed-based world regeneration.\n- Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
+- Seed-based world regeneration.
+- Deterministic local weather states (clear, wind, fog, rain and storm) displayed from regional moisture, temperature, day and layer.
+- Fog and storms strengthen hostile encounters.
 
 The regional terrain model is an intermediate implementation. True hybrid region/chunk streaming, seamless terrain blending, persistent world edits, richer entities and full quest/content systems remain in development.
 
