@@ -1,0 +1,143 @@
+/// The First Expanse — first playable systems slice.
+/// Game state and deterministic terrain rules live in Blood.
+namespace game
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct Props {}
+
+@derive(Eq, Show, Default, web.Wire)
+pub struct State {
+    pub x: u64 = 40u64
+    pub y: u64 = 40u64
+    pub seed: u64 = 1u64
+    pub echoes_found: u64 = 0u64
+}
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    North
+    South
+    East
+    West
+    NewWorld
+}
+
+pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
+    let n = (x * 73u64 + y * 151u64 + seed * 19u64 + x * y * 3u64) % 97u64
+    if n < 12u64 { 0u64 }
+    else if n < 39u64 { 1u64 }
+    else if n < 60u64 { 2u64 }
+    else if n < 78u64 { 3u64 }
+    else { 4u64 }
+}
+
+priv fn walkable(kind: u64) -> bool {
+    kind == 1u64 || kind == 4u64
+}
+
+priv fn step(mut s: State, dx: i64, dy: i64) {
+    let nx = if dx < 0i64 { if s.x > 8u64 { s.x - 1u64 } else { s.x } }
+        else if dx > 0i64 { if s.x < 247u64 { s.x + 1u64 } else { s.x } }
+        else { s.x }
+    let ny = if dy < 0i64 { if s.y > 8u64 { s.y - 1u64 } else { s.y } }
+        else if dy > 0i64 { if s.y < 247u64 { s.y + 1u64 } else { s.y } }
+        else { s.y }
+    if walkable(terrain_at(nx, ny, s.seed)) {
+        s.x = nx
+        s.y = ny
+        if terrain_at(nx, ny, s.seed) == 4u64 {
+            s.echoes_found += 1u64
+        }
+    }
+}
+
+pub fn init(_p: Props) -> State {
+    State { x: 40u64, y: 40u64, seed: 1u64, echoes_found: 0u64 }
+}
+
+pub fn on(mut s: State, move msg: Msg, mut _cmds: web.Cmds<Msg>) {
+    match msg {
+        .North => step(mut s, 0i64, -1i64),
+        .South => step(mut s, 0i64, 1i64),
+        .East => step(mut s, 1i64, 0i64),
+        .West => step(mut s, -1i64, 0i64),
+        .NewWorld => {
+            s.seed += 1u64
+            s.x = 40u64
+            s.y = 40u64
+            s.echoes_found = 0u64
+        },
+    }
+}
+
+priv fn tile_class(kind: u64) -> str {
+    if kind == 0u64 { "tile water" }
+    else if kind == 1u64 { "tile grass" }
+    else if kind == 2u64 { "tile forest" }
+    else if kind == 3u64 { "tile stone" }
+    else { "tile echo" }
+}
+
+priv fn tile_symbol(kind: u64) -> str {
+    if kind == 0u64 { "≈" }
+    else if kind == 1u64 { "·" }
+    else if kind == 2u64 { "♣" }
+    else if kind == 3u64 { "▲" }
+    else { "✧" }
+}
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.cls("main", "game-shell") { v =>
+        v.cls_text("h1", "game-title", "THE FIRST EXPANSE")
+        v.cls_text("p", "game-subtitle", "A world before its history is understood.")
+        v.cls("section", "world-panel") { v =>
+            v.cls_text("div", "world-label", "MATERIAL EXPANSE")
+            v.cls("div", "world-grid") { v =>
+                for row in 0u64..13u64 {
+                    v.cls("div", "world-row") { v =>
+                        for col in 0u64..13u64 {
+                            let wx = s.x + col - 6u64
+                            let wy = s.y + row - 6u64
+                            if wx == s.x && wy == s.y {
+                                v.cls_text("span", "tile player", "◆")
+                            } else {
+                                let kind = terrain_at(wx, wy, s.seed)
+                                v.cls_text("span", tile_class(kind), tile_symbol(kind))
+                            }
+                        }
+                    }
+                }
+            }
+            v.cls_text("p", "legend", "◆ You   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+        }
+        v.cls("section", "status-panel") { v =>
+            v.cls_text("div", "status-heading", "FIELD NOTES")
+            v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y}")
+            v.cls_text("p", "status-line", "World seed: ${s.seed}")
+            v.cls_text("p", "status-line", "Echo traces found: ${s.echoes_found}")
+            v.cls_text("p", "hint", "Move across open ground and discover Echo traces. Forest, stone and water block passage.")
+        }
+        v.cls("section", "controls") { v =>
+            v.cls_text("div", "status-heading", "TRAVEL")
+            v.cls("div", "control-row") { v =>
+                v.button("north", "↑", .North, class: "move-button", label: "Move north")
+            }
+            v.cls("div", "control-row") { v =>
+                v.button("west", "←", .West, class: "move-button", label: "Move west")
+                v.button("south", "↓", .South, class: "move-button", label: "Move south")
+                v.button("east", "→", .East, class: "move-button", label: "Move east")
+            }
+            v.button("new-world", "Generate another world", .NewWorld, class: "world-button")
+        }
+        v.cls_text("footer", "footer", "FIRST PLAYABLE SLICE · BLOOD GAME STATE · DETERMINISTIC TERRAIN")
+    }
+}
+
+pub fn app() -> web.App<State, Msg, Props> {
+    web.App.from("the-first-expanse", init, draw, on)
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.host.dispatch_bare(app(), op, h, arg, input, mut out)
+}
