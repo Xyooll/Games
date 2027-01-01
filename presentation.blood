@@ -294,7 +294,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
                             } else {
-                                let mut kind = chunk_window_terrain(s, wx, wy)
+                                let kind = chunk_window_terrain(s, wx, wy)
                                 if chunk_window_tile_edited(s, wx, wy) { kind = 1u64 }
                                 v.cls_text("span", tile_class(kind), tile_symbol(kind))
                             }
