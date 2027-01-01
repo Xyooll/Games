@@ -1,0 +1,44 @@
+name: Blood browser build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install native and WebAssembly toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          curl -fsSL https://blood-lang.org/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve pinned Blood dependencies
+        run: blood pkg lock
+
+      - name: Check and test Blood source
+        run: |
+          blood check
+          blood test
+          blood lint
+
+      - name: Build WebAssembly game island
+        run: |
+          mkdir -p target
+          blood build game.bw_call -o target/game.wasm --emit cdylib --target wasm32-unknown-unknown --opt z
+
+      - name: Build static browser site
+        run: |
+          blood run site.main target/site
+          test -s target/site/index.html
