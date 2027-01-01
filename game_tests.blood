@@ -24,3 +24,19 @@ test "regional identities remain bounded across the generated coordinate space" 
         assert region_at(i, (i * 67u64) % 4096u64, 19u64) < 6u64
     }
 }
+
+test "chunk coordinates partition the world without gaps or overlap" {
+    for x in 0u64..256u64 {
+        assert chunk_local_x(x) < 16u64
+        assert chunk_origin_x(x) + chunk_local_x(x) == x
+    }
+    for y in 0u64..256u64 {
+        assert chunk_local_y(y) < 16u64
+        assert chunk_origin_y(y) + chunk_local_y(y) == y
+    }
+}
+
+test "chunk identity is stable within a chunk and changes across chunks" {
+    assert chunk_seed(16u64, 32u64, 9u64) == chunk_seed(31u64, 47u64, 9u64)
+    assert chunk_seed(16u64, 32u64, 9u64) != chunk_seed(32u64, 16u64, 9u64)
+}
