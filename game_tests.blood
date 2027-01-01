@@ -7,8 +7,8 @@ test "terrain output is deterministic for a fixed seed" {
     assert region_at(37u64, 91u64, 42u64) == region_at(37u64, 91u64, 42u64)
 }
 
-test "changing the world seed can change terrain" {
-    assert terrain_at(0u64, 0u64, 1u64) != terrain_at(0u64, 0u64, 3u64)
+test "changing the world seed changes the underlying geography" {
+    assert elevation_at(0u64, 0u64, 1u64) != elevation_at(0u64, 0u64, 3u64)
 }
 
 test "terrain categories remain in the supported range" {
@@ -81,4 +81,39 @@ test "Echo record keys preserve exact world and layer identity" {
 test "chunk identity is stable within a chunk and changes across chunks" {
     assert chunk_seed(16u64, 32u64, 9u64) == chunk_seed(31u64, 47u64, 9u64)
     assert chunk_seed(16u64, 32u64, 9u64) != chunk_seed(32u64, 16u64, 9u64)
+}
+test "continuous geographic fields stay within their normalized range" {
+    for x in 0u64..256u64 {
+        for y in 0u64..256u64 {
+            assert elevation_at(x, y, 7u64) <= 1000u64
+            assert moisture_at(x, y, 7u64) <= 1000u64
+            assert temperature_at(x, y, 7u64) <= 1000u64
+            assert biome_at(x, y, 7u64) < 6u64
+        }
+    }
+}
+
+test "geographic fields transition smoothly across chunk boundaries" {
+    for y in 0u64..256u64 {
+        for boundary in 16u64..256u64 {
+            if boundary % 16u64 == 0u64 {
+                let left = elevation_at(boundary - 1u64, y, 23u64)
+                let right = elevation_at(boundary, y, 23u64)
+                let delta = if left > right { left - right } else { right - left }
+                assert delta < 100u64
+            }
+        }
+    }
+}
+
+test "terrain sampling is independent of chunk partitioning" {
+    for x in 0u64..256u64 {
+        for y in 0u64..256u64 {
+            assert terrain_at(x, y, 31u64) == terrain_at(
+                chunk_origin_x(x) + chunk_local_x(x),
+                chunk_origin_y(y) + chunk_local_y(y),
+                31u64
+            )
+        }
+    }
 }
