@@ -198,9 +198,8 @@ test "world edit prefixes isolate seed and dimensional layer" {
     assert world_edit_prefix(3u64, 1u64) != world_edit_prefix(3u64, 2u64)
 }
 
-test "weather state is deterministic for a fixed world and day" {
-    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
-        == weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
+test "weather has a stable known result for a fixed world and day" {
+    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64) == 0u64
 }
 
 test "weather states remain within the supported range" {
@@ -210,13 +209,21 @@ test "weather states remain within the supported range" {
 }
 
 test "weather can differ between dimensional layers" {
-    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
-        != weather_at(120u64, 240u64, 17u64, 3u64, 1u64)
+    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64) == 0u64
+    assert weather_at(120u64, 240u64, 17u64, 3u64, 1u64) == 3u64
 }
 
 test "weather can change as the world advances through days" {
-    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
-        != weather_at(120u64, 240u64, 17u64, 4u64, 0u64)
+    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64) == 0u64
+    assert weather_at(120u64, 240u64, 17u64, 4u64, 0u64) == 4u64
+}
+
+test "fog and storms increase hostile durability" {
+    assert weather_enemy_bonus(0u64) == 0u64
+    assert weather_enemy_bonus(1u64) == 0u64
+    assert weather_enemy_bonus(2u64) == 1u64
+    assert weather_enemy_bonus(3u64) == 0u64
+    assert weather_enemy_bonus(4u64) == 1u64
 }
 
 test "weather labels cover every defined state" {
