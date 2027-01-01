@@ -166,7 +166,9 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 if s.wildlife_pending || s.enemy_check_pending || s.enemy_record_pending || s.container_pending {
                     s.message = "Wait for the current encounter record to finish."
                 } else {
-                    s.pending_wildlife_key = wildlife_record_key(s.seed,s.layer,s.x,s.y)
+                    s.pending_wildlife_key = wildlife_record_key(s.seed,s.layer,
+                        wildlife_home_x_at(s.x,s.y,s.seed,s.layer,s.world_ticks),
+                        wildlife_home_y_at(s.x,s.y,s.seed,s.layer,s.world_ticks))
                     s.wildlife_pending = true
                     cmds.idb_get("wildlife-check","the-first-expanse",s.pending_wildlife_key)
                     s.message = "Quietly observing the local wildlife..."
