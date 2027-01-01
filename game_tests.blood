@@ -584,3 +584,41 @@ test "wildlife roaming positions remain inside world bounds" {
     assert wildlife_position_x(4095u64,100u64,3u64,0u64,4u64) == 4095u64
     assert wildlife_position_y(100u64,4095u64,3u64,0u64,12u64) == 4095u64
 }
+
+
+test "NPC roaming is deterministic and remains within one tile of home" {
+    for tick in 0u64..40u64 {
+        for x in 20u64..100u64 {
+            for y in 20u64..100u64 {
+                if npc_at(x,y,37u64,1u64) {
+                    let px=npc_position_x(x,y,37u64,1u64,tick)
+                    let py=npc_position_y(x,y,37u64,1u64,tick)
+                    assert px>=x-1u64 && px<=x+1u64
+                    assert py>=y-1u64 && py<=y+1u64
+                    assert px==npc_position_x(x,y,37u64,1u64,tick)
+                    assert py==npc_position_y(x,y,37u64,1u64,tick)
+                }
+            }
+        }
+    }
+}
+
+test "NPC roaming resolves stable home identity from moving positions" {
+    let mut found=false
+    for x in 20u64..160u64 {
+        for y in 20u64..160u64 {
+            if npc_at(x,y,53u64,2u64) {
+                for tick in 0u64..20u64 {
+                    let px=npc_position_x(x,y,53u64,2u64,tick)
+                    let py=npc_position_y(x,y,53u64,2u64,tick)
+                    if npc_roams_to(px,py,53u64,2u64,tick) {
+                        assert npc_home_x_at(px,py,53u64,2u64,tick)==x
+                        assert npc_home_y_at(px,py,53u64,2u64,tick)==y
+                        found=true
+                    }
+                }
+            }
+        }
+    }
+    assert found
+}
