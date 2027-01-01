@@ -1176,3 +1176,40 @@ test "traveler energy recovers at the next daily routine" {
     assert npc_energy_at(x,y,seed,layer,3u64*24u64+start+10u64) == 20u64
     assert npc_energy_at(x,y,seed,4u64*24u64+start) == 100u64
 }
+
+ 
+// ============================================================================
+// SMOOTH LOCAL TERRAIN DETAIL — CONTINUOUS CHUNK EDGES
+// ============================================================================
+test "local terrain detail is deterministic and bounded" {
+    assert terrain_detail_at(37u64,91u64,42u64) == terrain_detail_at(37u64,91u64,42u64)
+    assert terrain_detail_at(37u64,91u64,42u64) <= 100u64
+}
+
+test "local terrain detail changes gradually between adjacent tiles" {
+    for x in 0u64..256u64 {
+        let left = terrain_detail_at(x,91u64,23u64)
+        let right = terrain_detail_at(x+1u64,91u64,23u64)
+        let dx = if left > right { left-right } else { right-left }
+        assert dx <= 4u64
+    }
+    for y in 0u64..256u64 {
+        let north = terrain_detail_at(91u64,y,23u64)
+        let south = terrain_detail_at(91u64,y+1u64,23u64)
+        let dy = if north > south { north-south } else { south-north }
+        assert dy <= 4u64
+    }
+}
+
+test "local terrain detail remains continuous across chunk boundaries" {
+    assert terrain_detail_at(15u64,91u64,23u64) <= 100u64
+    assert terrain_detail_at(16u64,91u64,23u64) <= 100u64
+    assert terrain_detail_at(31u64,91u64,23u64) <= 100u64
+    assert terrain_detail_at(32u64,91u64,23u64) <= 100u64
+    let a = terrain_detail_at(15u64,91u64,23u64)
+    let b = terrain_detail_at(16u64,91u64,23u64)
+    let c = terrain_detail_at(31u64,91u64,23u64)
+    let d = terrain_detail_at(32u64,91u64,23u64)
+    assert (if a>b {a-b} else {b-a}) <= 4u64
+    assert (if c>d {c-d} else {d-c}) <= 4u64
+}
