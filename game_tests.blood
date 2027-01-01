@@ -209,11 +209,14 @@ test "weather states remain within the supported range" {
     }
 }
 
-test "weather responds to dimensional layer identity" {
+test "weather can differ between dimensional layers" {
     assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
-        <= 4u64
-    assert weather_at(120u64, 240u64, 17u64, 3u64, 4u64)
-        <= 4u64
+        != weather_at(120u64, 240u64, 17u64, 3u64, 1u64)
+}
+
+test "weather can change as the world advances through days" {
+    assert weather_at(120u64, 240u64, 17u64, 3u64, 0u64)
+        != weather_at(120u64, 240u64, 17u64, 4u64, 0u64)
 }
 
 test "weather labels cover every defined state" {
