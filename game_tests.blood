@@ -40,14 +40,15 @@ test "chunk coordinates partition the world without gaps or overlap" {
 }
 
 test "save normalization prevents unsafe coordinates and invalid progression" {
-    let data = sanitize_save(SaveData {
+    let input = SaveData {
         x: 0u64,
         y: 9000u64,
         health: 50u64,
         max_health: 0u64,
         level: 0u64,
         layer: 12u64,
-    })
+    }
+    let data = sanitize_save(mut input)
     assert data.x == 6u64
     assert data.y == 4095u64
     assert data.health == 10u64
@@ -64,7 +65,8 @@ test "valid save coordinates and progression remain unchanged" {
         max_health: 12u64,
         level: 4u64,
         layer: 3u64,
-    })
+    }
+    let data = sanitize_save(mut input)
     assert data.x == 120u64
     assert data.y == 240u64
     assert data.health == 7u64
@@ -626,7 +628,8 @@ test "world tick day cadence is twenty four movements" {
 }
 
 test "older saves retain their saved day when world tick field is absent" {
-    let data = sanitize_save(SaveData { day: 7u64, world_ticks: 0u64 })
+    let input = SaveData { day: 7u64, world_ticks: 0u64 }
+    let data = sanitize_save(mut input)
     assert data.day == 7u64
     assert data.world_ticks == 144u64
 }
@@ -1204,7 +1207,7 @@ test "traveler energy recovers at the next daily routine" {
     let biome = biome_at(x,y,seed+layer*997u64)
     let start = npc_schedule_start_hour(biome)
     assert npc_energy_at(x,y,seed,layer,3u64*24u64+start+10u64) == 20u64
-    assert npc_energy_at(x,y,seed,4u64*24u64+start) == 100u64
+    assert npc_energy_at(x,y,seed,layer,4u64*24u64+start) == 100u64
 }
 
  
