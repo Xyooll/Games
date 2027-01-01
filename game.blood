@@ -69,6 +69,29 @@ pub enum Msg {
     Loaded(SaveData)
 }
 
+/// World coordinates are addressed through deterministic 16×16 chunks.
+/// Chunk addressing is independent of rendering and can be used by streaming,
+/// persistence and simulation systems.
+pub fn chunk_x(x: u64) -> u64 { x / 16u64 }
+
+pub fn chunk_y(y: u64) -> u64 { y / 16u64 }
+
+pub fn chunk_local_x(x: u64) -> u64 { x % 16u64 }
+
+pub fn chunk_local_y(y: u64) -> u64 { y % 16u64 }
+
+pub fn chunk_origin_x(x: u64) -> u64 { chunk_x(x) * 16u64 }
+
+pub fn chunk_origin_y(y: u64) -> u64 { chunk_y(y) * 16u64 }
+
+/// Stable identity input for a chunk. Terrain remains sampled in world
+/// coordinates so adjacent chunk edges share the same coordinate space.
+pub fn chunk_seed(x: u64, y: u64, seed: u64) -> u64 {
+    let cx = chunk_x(x)
+    let cy = chunk_y(y)
+    seed * 1000003u64 + cx * 9176u64 + cy * 6113u64 + cx * cy * 131u64
+}
+
 pub fn region_at(x: u64, y: u64, seed: u64) -> u64 {
     let rx = x / 32u64
     let ry = y / 32u64
