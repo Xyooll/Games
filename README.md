@@ -20,7 +20,7 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Deterministic wildlife sites use biome-sensitive species identities. Field observations persist by world seed, layer and coordinate; animals now roam locally on species-paced paths driven by a saved world clock.
 - Biome-derived travelers roam on deterministic local routes; conversation records remain tied to each traveler's stable home identity and three-stage dialogue persists in IndexedDB.
 - Rare biome-named settlement waystations have persistent visit stages and three-stage environmental dialogue stored in IndexedDB.
-- Each successful movement advances the world clock; 24 ticks advance one day, and resting advances to the next day boundary. The clock is appended to the save format so older saves remain readable.
+- Each successful movement advances the world clock; 24 ticks advance one day, and resting advances to the next day boundary. Dawn, morning, day, dusk and night are derived from the saved tick and shown in the HUD. The clock is appended to the save format so older saves remain readable.
 - Gathering, resource inventory, camp crafting and recovery.
 - Browser-local save/restore using the pinned framework's IndexedDB adapter.
 - Seed-based world regeneration.
