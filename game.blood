@@ -113,6 +113,10 @@ pub struct State {
     pub npc_stage: u64 = 0u64
     pub npc_pending_stage: u64 = 0u64
     pub pending_npc_key: str = ""
+    pub settlement_pending: bool = false
+    pub settlement_stage: u64 = 0u64
+    pub settlement_pending_stage: u64 = 0u64
+    pub pending_settlement_key: str = ""
     pub chunk_load_pending: bool = false
     pub chunk_window_loaded: bool = false
     pub chunk_window_pending: u64 = 0u64
@@ -215,6 +219,9 @@ pub enum Msg {
     NpcCheckResult(u64)
     NpcCheckFailed
     NpcRecordResult(bool)
+    SettlementCheckResult(u64)
+    SettlementCheckFailed
+    SettlementRecordResult(bool)
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -695,6 +702,37 @@ pub fn npc_dialogue(stage: u64, title: str, layer: u64) -> str {
     else { "${title}: Seek the Echoes where the land feels unlike itself." }
 }
 
+/// Persistent settlement anchor. Rare sites are deterministic, walkable and
+/// kept separate from the existing fixture types.
+pub fn settlement_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:settlement:${x}:${y}"
+}
+
+pub fn settlement_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    x >= 8u64 && y >= 8u64 && x < 4088u64 && y < 4088u64
+        && walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*193u64+y*313u64+seed*71u64+layer*127u64)%997u64==0u64
+        && !container_site_at(x,y,seed,layer)
+        && !wildlife_at(x,y,seed,layer)
+        && !npc_at(x,y,seed,layer)
+}
+
+pub fn settlement_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
+    let biome = biome_at(x,y,seed+layer*997u64)
+    if biome==0u64 { "Waystone Hamlet" }
+    else if biome==1u64 { "Mossveil Enclave" }
+    else if biome==2u64 { "Highstone Refuge" }
+    else if biome==3u64 { "Reedwater Haven" }
+    else if biome==4u64 { "Suncleft Outpost" }
+    else { "Frostmere Shelter" }
+}
+
+pub fn settlement_dialogue(stage: u64, title: str) -> str {
+    if stage==1u64 { "${title}: A shelter survives when travelers remember it." }
+    else if stage==2u64 { "${title}: We keep the old paths open, even where the layers fray." }
+    else { "${title}: The Fracture changed the horizon. It did not erase every home." }
+}
+
 /// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
 /// playable world and are represented as separate decimal fields, avoiding
 /// the collisions of the former 64-bit discovery hash.
@@ -872,7 +910,7 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
         s.message = "Wait for the current chunk or world-object record to finish."
     } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
@@ -910,7 +948,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -1024,6 +1062,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     cmds.idb_get("container-load","the-first-expanse",s.container_key)
                     s.message = "Opening the discovered storehouse..."
                 }
+            } else if settlement_at(s.x,s.y,s.seed,s.layer) {
+                s.pending_settlement_key = settlement_record_key(s.seed,s.layer,s.x,s.y)
+                s.settlement_pending = true
+                cmds.idb_get("settlement-check","the-first-expanse",s.pending_settlement_key)
+                s.message = "Approaching the settlement waystation..."
             } else if npc_at(s.x,s.y,s.seed,s.layer) {
                 s.pending_npc_key = npc_record_key(s.seed,s.layer,s.x,s.y)
                 s.npc_pending = true
@@ -1069,7 +1112,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
@@ -1300,8 +1343,31 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
             s.pending_npc_key = ""
         },
+        .SettlementCheckResult(stage) => {
+            s.settlement_pending_stage = if stage >= 3u64 { 3u64 } else { stage+1u64 }
+            let value = web.WireOut.new()
+            value.u64(s.settlement_pending_stage)
+            cmds.idb_put("settlement-record","the-first-expanse",s.pending_settlement_key,value.into_vec())
+            s.settlement_pending = true
+            s.message = "Saving the settlement visit record..."
+        },
+        .SettlementCheckFailed => {
+            s.settlement_pending = false
+            s.pending_settlement_key = ""
+            s.message = "The settlement record could not be checked."
+        },
+        .SettlementRecordResult(ok) => {
+            s.settlement_pending = false
+            if ok {
+                s.settlement_stage = s.settlement_pending_stage
+                s.message = settlement_dialogue(s.settlement_stage,settlement_title_at(s.x,s.y,s.seed,s.layer))
+            } else {
+                s.message = "The settlement visit could not be saved; no progress was applied."
+            }
+            s.pending_settlement_key = ""
+        },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -1325,7 +1391,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Load => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
                 s.message = "Wait for the current world record to finish before loading a save."
             } else {
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
@@ -1703,6 +1769,22 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .NpcRecordResult(false),
         }
     }
+    sub.idb("settlement-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(bytes))) => {
+                let r = web.WireIn.new(bytes)
+                .SettlementCheckResult(r.u64() ?? 0u64)
+            },
+            .Ok(.Value(.None)) => .SettlementCheckResult(0u64),
+            _ => .SettlementCheckFailed,
+        }
+    }
+    sub.idb("settlement-record") { move result =>
+        match result {
+            .Ok(.Ok) => .SettlementRecordResult(true),
+            _ => .SettlementRecordResult(false),
+        }
+    }
     sub.idb("edit-list") { move result =>
         match result {
             .Ok(.Keys(keys)) => .EditKeysLoaded(keys.len()),
@@ -1769,6 +1851,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                                 v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
                             } else if chunk_window_has_container(s,wx,wy) {
                                 v.cls_text("span", "tile container", "▣")
+                            } else if settlement_at(wx,wy,s.seed,s.layer) {
+                                v.cls_text("span", "tile settlement", "⌂")
                             } else if npc_at(wx,wy,s.seed,s.layer) {
                                 v.cls_text("span", "tile npc", "♙")
                             } else if wildlife_at(wx,wy,s.seed,s.layer) {
@@ -1784,7 +1868,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                     }
                 }
             }
-            v.cls_text("p", "legend", "◆ You   ▣ Storehouse   ♨ Campfire   ♙ Traveler   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+            v.cls_text("p", "legend", "◆ You   ⌂ Settlement   ▣ Storehouse   ♨ Campfire   ♙ Traveler   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
         }
         if s.container_open {
             v.cls("section", "container-panel") { v =>
