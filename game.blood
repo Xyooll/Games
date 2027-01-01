@@ -129,6 +129,11 @@ pub fn world_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:edit:${x}:${y}"
 }
 
+/// Prefix shared by all persisted tile edits in one world and dimensional layer.
+pub fn world_edit_prefix(seed: u64, layer: u64) -> str {
+    "${seed}:${layer}:edit:"
+}
+
 /// Row-major tile slot within a 16×16 chunk.
 pub fn chunk_tile_index(x: u64, y: u64) -> u64 {
     chunk_local_y(y) * 16u64 + chunk_local_x(x)
@@ -301,6 +306,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.x = 40u64
             s.y = 40u64
             s.echoes_found = 0u64
+            s.world_edits = 0u64
             s.max_health = 10u64
             s.health = s.max_health
             s.essence = 0u64
@@ -420,6 +426,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
                 s.layer = (s.layer + 1u64) % 5u64
+                s.world_edits = 0u64
                 s.enemy_hp = 0u64
                 s.message = "The principles realign. You cross into another layer."
             } else { s.message = "Discover three Echo traces before crossing layers." }
@@ -427,7 +434,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .Journal => {
             s.journal_open = !s.journal_open
             if s.journal_open {
-                let prefix = "${s.seed}:${s.layer}:edit:"
+                let prefix = world_edit_prefix(s.seed, s.layer)
                 cmds.idb_keys("edit-list", "the-first-expanse", prefix,
                     web.IdbKeysOptions { store: "kv", limit: 4096u32 })
                 s.message = "Checking recorded changes in this world layer..."
@@ -518,6 +525,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.edit_check_pending = false
             s.pending_edit_key = ""
             if ok {
+                s.world_edits += 1u64
                 if s.pending_resource == 2u64 {
                     s.wood += 1u64
                     s.message = "You harvest wood. This resource remains depleted when you return."
@@ -556,6 +564,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.level = data.level
             s.day = data.day
             s.layer = data.layer
+            s.world_edits = 0u64
             s.essence = data.essence
             s.echo_check_pending = false
             s.enemy_hp = 0u64
