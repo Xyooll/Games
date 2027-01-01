@@ -1010,6 +1010,16 @@ pub fn weather_at(x: u64, y: u64, seed: u64, day: u64, layer: u64) -> u64 {
     else { 0u64 }
 }
 
+/// The movement-driven world clock divides each 24-tick day into five phases.
+pub fn world_time_name(tick: u64) -> str {
+    let phase = tick % 24u64
+    if phase < 4u64 { "Dawn" }
+    else if phase < 8u64 { "Morning" }
+    else if phase < 16u64 { "Day" }
+    else if phase < 20u64 { "Dusk" }
+    else { "Night" }
+}
+
 pub fn weather_name(kind: u64) -> str {
     if kind == 0u64 { "CLEAR" }
     else if kind == 1u64 { "WIND" }
@@ -2022,6 +2032,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.cls_text("div", "status-heading", "EXPEDITION")
             v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed} · World tick: ${s.world_ticks}")
             v.cls_text("p", "status-line", "Weather: ${weather_name(weather_at(s.x, s.y, s.seed, s.day, s.layer))}")
+            v.cls_text("p", "status-line", "Time: ${world_time_name(s.world_ticks)}")
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
