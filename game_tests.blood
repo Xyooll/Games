@@ -438,3 +438,36 @@ test "storehouse sites are deterministic and only occupy walkable terrain" {
     assert !container_site_at(5u64,40u64,13u64,2u64)
     assert !container_site_at(40u64,5u64,13u64,2u64)
 }
+
+test "wildlife records are isolated by world layer and coordinate" {
+    assert wildlife_record_key(9u64,0u64,48u64,64u64) == "9:0:wildlife:48:64"
+    assert wildlife_record_key(9u64,0u64,48u64,64u64) != wildlife_record_key(9u64,0u64,49u64,64u64)
+    assert wildlife_record_key(9u64,0u64,48u64,64u64) != wildlife_record_key(9u64,1u64,48u64,64u64)
+    assert wildlife_record_key(9u64,0u64,48u64,64u64) != wildlife_record_key(10u64,0u64,48u64,64u64)
+}
+
+test "wildlife species selection is deterministic and bounded" {
+    for x in 6u64..100u64 {
+        for y in 6u64..100u64 {
+            let species = wildlife_species_at(x,y,23u64,3u64)
+            assert species < 4u64
+            assert species == wildlife_species_at(x,y,23u64,3u64)
+        }
+    }
+    assert wildlife_name(0u64) == "Mossback grazer"
+    assert wildlife_name(3u64) == "Lumen fox"
+}
+
+test "wildlife sites are walkable and reproducible" {
+    let mut found = false
+    for x in 6u64..512u64 {
+        for y in 6u64..512u64 {
+            if wildlife_at(x,y,5u64,1u64) {
+                found = true
+                assert wildlife_at(x,y,5u64,1u64)
+                assert walkable(terrain_at(x,y,5u64+997u64))
+            }
+        }
+    }
+    assert found
+}
