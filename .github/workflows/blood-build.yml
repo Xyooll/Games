@@ -1,10 +1,7 @@
 name: Blood browser build
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  # Manual release only: development commits must not consume Actions runs.
   workflow_dispatch:
 
 permissions:
