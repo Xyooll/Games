@@ -61,7 +61,7 @@ pub struct ChunkWindowData {
     pub m8: ChunkCacheEntry = ChunkCacheEntry {}
 }
 
-@derive(Copy, Eq, Show, Default, web.Wire)
+@derive(Eq, Show, Default, web.Wire)
 pub struct State {
     pub x: u64 = 40u64
     pub y: u64 = 40u64
