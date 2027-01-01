@@ -39,6 +39,22 @@ priv fn journal_discovery_status(echoes_found: u64) -> str {
     else { "Confirmed: You have documented ${echoes_found} Echo traces." }
 }
 
+/// Compose stable CSS classes for the current movement-driven phase and weather.
+priv fn world_grid_class(tick: u64, weather: u64) -> str {
+    let phase = tick % 24u64
+    let phase_class = if phase < 4u64 { "phase-dawn" }
+        else if phase < 8u64 { "phase-morning" }
+        else if phase < 16u64 { "phase-day" }
+        else if phase < 20u64 { "phase-dusk" }
+        else { "phase-night" }
+    let weather_class = if weather == 0u64 { "weather-clear" }
+        else if weather == 1u64 { "weather-wind" }
+        else if weather == 2u64 { "weather-fog" }
+        else if weather == 3u64 { "weather-rain" }
+        else { "weather-storm" }
+    "world-grid ${phase_class} ${weather_class}"
+}
+
 priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("ArrowUp", .North)
     sub.shortcut("w", .North)
@@ -229,13 +245,14 @@ priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
 
 priv fn draw(s: State, mut v: web.View<Msg>) {
     let world_seed = s.seed + s.layer * 997u64
+    let current_weather = weather_at(s.x,s.y,s.seed,s.day,s.layer)
     v.cls("main", "game-shell") { v =>
         v.cls_text("h1", "game-title", "THE FIRST EXPANSE")
         v.cls_text("p", "game-subtitle", "A world before its history is understood.")
         v.cls("section", "world-panel") { v =>
             v.cls_text("div", "world-label", if s.layer == 0u64 { "MATERIAL EXPANSE" } else if s.layer == 1u64 { "LIMINAL" } else if s.layer == 2u64 { "RESONANT" } else if s.layer == 3u64 { "ASTRAL REACH" } else { "PRIMORDIAL DEEP" })
             v.cls_text("div", "region-label", if biome_at(s.x, s.y, world_seed) == 0u64 { "GRASSLAND" } else if biome_at(s.x, s.y, world_seed) == 1u64 { "ANCIENT FOREST" } else if biome_at(s.x, s.y, world_seed) == 2u64 { "HIGHLANDS" } else if biome_at(s.x, s.y, world_seed) == 3u64 { "WETLAND" } else if biome_at(s.x, s.y, world_seed) == 4u64 { "ARID REACH" } else { "FROSTLAND" })
-            v.cls("div", "world-grid") { v =>
+            v.cls("div", world_grid_class(s.world_ticks,current_weather)) { v =>
                 for row in 0u64..13u64 {
                     v.cls("div", "world-row") { v =>
                         for col in 0u64..13u64 {
@@ -274,7 +291,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
         v.cls("section", "status-panel") { v =>
             v.cls_text("div", "status-heading", "EXPEDITION")
             v.cls_text("p", "status-line", "Coordinates: ${s.x}, ${s.y} · Seed: ${s.seed} · World tick: ${s.world_ticks}")
-            v.cls_text("p", "status-line", "Weather: ${weather_name(weather_at(s.x, s.y, s.seed, s.day, s.layer))}")
+            v.cls_text("p", "status-line", "Weather: ${weather_name(current_weather)}")
             v.cls_text("p", "status-line", "Time: ${world_time_name(s.world_ticks)}")
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
