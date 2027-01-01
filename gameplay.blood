@@ -52,11 +52,11 @@ priv fn check_enemy(mut s: State, mut cmds: web.Cmds<Msg>) {
 // ============================================================================
 // BROWSER LIFECYCLE — initialization, subscriptions, app, and WASM boundary
 // ============================================================================
-pub fn init(move _p: Props) -> State {
+priv fn init(move _p: Props) -> State {
     State { x: 40u64, y: 40u64, seed: 1u64, echoes_found: 0u64 }
 }
 
-pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
+priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     match msg {
         .North => { step(mut s, 0i64, -1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .South => { step(mut s, 0i64, 1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
