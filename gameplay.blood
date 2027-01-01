@@ -351,7 +351,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.container_open = false
                     s.container_key = ""
                     s.chunk_window_loaded = false
-            s.chunk_window_failed = false
+                    s.chunk_window_failed = false
                     s.world_edits = 0u64
                     s.enemy_hp = 0u64
                     s.wildlife_seen = false
