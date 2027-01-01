@@ -10,9 +10,9 @@ priv fn walkable(kind: u64) -> bool {
 
 @derive(Copy, Eq, Show, Default)
 priv struct LayerArrival {
-    x: u64 = 40u64
-    y: u64 = 40u64
-    found: bool = false
+    pub x: u64 = 40u64
+    pub y: u64 = 40u64
+    pub found: bool = false
 }
 
 /// Find the closest walkable tile in the destination layer. The bounded
