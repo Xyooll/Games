@@ -6,8 +6,8 @@
 - Active development branch: `development/full-game`.
 - Keep unfinished development isolated from `main`.
 - Do not trigger GitHub Actions during ordinary development.
-- The workflow in `.github/workflows/blood-build.yml` is manual-only. Triggering it runs both the build and the GitHub Pages deployment job.
-- Do not trigger that workflow until the game is complete and the user explicitly authorizes release.
+- The workflow in `.github/workflows/blood-build.yml` is manual-only. It runs validation and creates a build artifact by default; deployment runs only when the manual `deploy` input is explicitly set to `true`.
+- Do not enable deployment until the game is complete and the user explicitly authorizes release. A validation-only run does not deploy.
 
 ## Toolchain
 
