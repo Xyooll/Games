@@ -137,3 +137,12 @@ These are implementation milestones, not claims that the complete open-world sim
 - Rare settlement waystations are deterministic, biome-named anchors placed only on walkable terrain and kept separate from the existing storehouse, wildlife and traveler fixture coordinates.
 - Each anchor has a stable world-seed, dimensional-layer and coordinate identity. Its visit stage is stored in IndexedDB and committed before the corresponding dialogue is shown.
 - Three short visit stages establish a persistent settlement-discovery interaction. This is not yet a full settlement simulation: population, ownership, construction, production, faction control, quests and settlement evolution remain unimplemented.
+
+
+### Local wildlife movement and world clock
+
+- Deterministic wildlife home sites now produce nearby roaming positions on a compact five-position loop. Species have different movement cadence, and animals do not cross impassable terrain.
+- The simulation is movement-driven rather than real-time: each successful player step advances one world tick; every 24 ticks advances the day. Rest advances a full day.
+- The world tick is included in save data. Older saves without this appended field load with tick zero.
+- Wildlife movement is derived from seed, layer, home coordinate, species and world tick, so it requires no per-frame writes and reproduces after reload.
+- This is a lightweight local behavior foundation, not full ecology: feeding, herding, breeding, hunting, territory and off-screen population simulation remain unimplemented.
