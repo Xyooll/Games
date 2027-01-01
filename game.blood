@@ -485,7 +485,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_0=ChunkCacheEntry {} }
@@ -497,7 +497,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_1=ChunkCacheEntry {} }
@@ -509,7 +509,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_2=ChunkCacheEntry {} }
@@ -521,7 +521,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_3=ChunkCacheEntry {} }
@@ -530,7 +530,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_entry(old,previous4) }
         else {
                 s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
 
@@ -541,7 +541,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_5=ChunkCacheEntry {} }
@@ -553,7 +553,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_6=ChunkCacheEntry {} }
@@ -565,7 +565,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_7=ChunkCacheEntry {} }
@@ -577,7 +577,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_entry(old,previous) }
             else {
                 s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {}, containers: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:512u32 })
+                cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:1024u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_8=ChunkCacheEntry {} }
@@ -600,7 +600,7 @@ pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
         index < 9u64 && chunk_mask_has_slot(entry.edits,chunk_tile_index(x,y))
     }
 }
-/// Whether a persistent campfire occupies a tile in the active chunk window.
+/// Whether a deterministic storehouse occupies this world coordinate.
 pub fn chunk_window_has_container(s: State, x: u64, y: u64) -> bool {
     container_site_at(x,y,s.seed,s.layer)
 }
