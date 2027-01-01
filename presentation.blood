@@ -296,7 +296,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
             v.cls_text("p", "status-line", "Health: ${s.health}/${s.max_health} · Level: ${s.level} · XP: ${s.xp}")
             v.cls_text("p", "status-line", "Echoes: ${s.echoes_found} · Essence: ${s.essence} · Day: ${s.day} · Layer: ${s.layer}")
             v.cls_text("p", "status-line", "Wood: ${s.wood} · Stone: ${s.stone} · Food: ${s.food} · Camps: ${s.campfires}")
-            if s.wildlife_seen { v.cls_text("p", "status-line", "Field observation: ${wildlife_name(wildlife_species_roaming_at(s.x,s.y,s.seed,s.layer,s.world_ticks))}") }
+            if s.wildlife_seen { v.cls_text("p", "status-line", "Field observation: ${wildlife_name(s.wildlife_species)}") }
             if s.enemy_hp > 0u64 { v.cls_text("p", "danger-line", "HOSTILE PRESENCE · Vitality ${s.enemy_hp}") }
             v.cls_text("p", "hint", s.message)
         }
