@@ -144,19 +144,19 @@ These are implementation milestones, not claims that the complete open-world sim
 ### Local wildlife movement and world clock
 
 - Deterministic wildlife home sites now produce nearby roaming positions on a compact five-position loop. Species have different movement cadence, and animals do not cross impassable terrain.
-- The simulation is movement-driven rather than real-time: each successful player step advances one world tick; every 24 ticks advances the day. Rest advances a full day.
+- The simulation is movement-driven rather than real-time: each successful player step advances one world tick, while severe storms add one additional tick; the day is recalculated from the resulting saved tick total. Rest advances to the next day boundary.
 - The world tick is included in save data. Older saves without this appended field load with tick zero.
-- Wildlife movement is derived from seed, layer, home coordinate, species and world tick, so it requires no per-frame writes and reproduces after reload.
+- Wildlife movement is derived from seed, layer, home coordinate, species and world tick, so it requires no per-frame writes and reproduces after reload. During severe storms, active wildlife shelters at its home site.
 - This is a lightweight local behavior foundation, not full ecology: feeding, herding, breeding, hunting, territory and off-screen population simulation remain unimplemented.
 
 
 ### Local traveler movement
 
-- Traveler fixtures now move around their deterministic home sites on a five-position route. Their cadence varies by home coordinate, world seed and dimensional layer.
+- Traveler fixtures now move around their deterministic home sites on a five-position route. Their cadence varies by home coordinate, world seed and dimensional layer. Biome schedules govern their active hours, and severe storms keep them at home.
 - Each candidate position is checked against walkable terrain; a blocked step returns the traveler to its home coordinate.
 - The renderer and interaction system resolve travelers at their current world-tick position.
 - Encounter lookup resolves the moving position back to the stable home coordinate, so IndexedDB conversation identity and biome-derived title do not change as the traveler moves.
-- This is local deterministic movement only. Schedules, needs, faction relationships, settlement ownership, branching quests, companions and off-screen simulation remain unimplemented.
+- This is local deterministic movement with provisional schedules and storm sheltering. Needs, faction relationships, settlement ownership, branching quests, companions and off-screen simulation remain unimplemented.
 
 
 ### Movement-driven day phases
