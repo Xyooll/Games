@@ -94,16 +94,21 @@ test "chunk ledger failure never marks an incomplete snapshot as loaded" {
     assert !s.chunk_window_loaded
 }
 
-test "chunk ledger retry clears failure only when a fresh request begins" {
-    let mut s = State { chunk_window_pending:1u64, chunk_window_failed:true }
-    finish_chunk_window_read(mut s)
-    assert !s.chunk_window_loaded
+test "failed chunk window is eligible for retry without changing center chunk" {
+    let mut s = State { x:40u64, y:40u64, seed:7u64, layer:2u64,
+        chunk_window_x:2u64, chunk_window_y:2u64, chunk_window_seed:7u64,
+        chunk_window_layer:2u64, chunk_window_loaded:false, chunk_window_failed:true }
+    assert chunk_window_needs_load(s,2u64,2u64)
     s.chunk_window_failed = false
-    s.chunk_window_pending = 1u64
-    s.chunk_load_pending = true
-    finish_chunk_window_read(mut s)
-    assert s.chunk_window_loaded
-    assert !s.chunk_load_pending
+    s.chunk_window_loaded = true
+    assert !chunk_window_needs_load(s,2u64,2u64)
+    assert chunk_window_needs_load(s,3u64,2u64)
+    assert chunk_window_needs_load(s,2u64,3u64)
+    s.seed = 8u64
+    assert chunk_window_needs_load(s,2u64,2u64)
+    s.seed = 7u64
+    s.layer = 3u64
+    assert chunk_window_needs_load(s,2u64,2u64)
 }
 
 // ============================================================================
