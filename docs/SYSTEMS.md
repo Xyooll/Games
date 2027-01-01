@@ -23,7 +23,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue/familiarity milestones with bounded progression, and provisional biome-specific daily schedules that govern movement and visible resting states. Familiarity is not yet an affection, loyalty, or faction score. |
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
-| Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier |
+| Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier; severe storms add one world tick to each successful movement step |
 | Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, keyboard and touch controls |
 | Local saves | Browser-local save/restore with legacy clock migration |
 
