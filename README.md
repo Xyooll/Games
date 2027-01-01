@@ -89,5 +89,13 @@ See [WORLD.md](WORLD.md) for the current canon and open design questions.
 
 This is a separate game project. It does not share the Xyool RPG's characters, world, progression or architecture unless that is explicitly approved later.
 
-- Added deterministic storehouse sites with persistent wood/stone/food inventories and transactional deposit/withdraw-all controls.
-- Added rare deterministic settlement waystations with persistent visit stages and three-stage dialogue; this is a discovery foundation, not a settlement economy or construction system.
+## Repository guide
+
+- `game.blood` — current consolidated Blood game implementation.
+- `game_tests.blood` — Blood regression tests.
+- `site.blood` and `styles.css` — static browser shell.
+- `package.blood` — pinned toolchain and dependencies.
+- `WORLD.md` — authoritative world canon and implementation mapping.
+- [Documentation index](docs/README.md) — architecture, development workflow and system status.
+
+The game logic is currently consolidated in `game.blood`. The architecture guide records the intended subsystem boundaries and the conditions required before safely splitting it into Blood modules.
