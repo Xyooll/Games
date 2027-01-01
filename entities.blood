@@ -1,0 +1,241 @@
+/// Persistent entity identities, deterministic fixtures, movement, and save normalization.
+namespace game
+
+// ============================================================================
+// ENTITY FIXTURES — hostiles, wildlife, travelers, and settlements
+// ============================================================================
+pub fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:enemy:${x}:${y}"
+}
+
+pub fn wildlife_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:wildlife:${x}:${y}"
+}
+
+pub fn wildlife_species_at(x: u64, y: u64, seed: u64, layer: u64) -> u64 {
+    let biome = biome_at(x,y,seed+layer*997u64)
+    (x*31u64+y*47u64+seed*13u64+layer*19u64+biome*7u64)%4u64
+}
+
+pub fn wildlife_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*89u64+y*131u64+seed*23u64+layer*41u64)%97u64==0u64
+}
+
+/// Each deterministic home site follows a compact five-position grazing loop.
+pub fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let species = wildlife_species_at(home_x,home_y,seed,layer)
+    let phase = (tick/(species+2u64))%5u64
+    let candidate = if phase==2u64 { if home_x<4095u64 { home_x+1u64 } else { home_x } }
+        else if phase==4u64 { if home_x>6u64 { home_x-1u64 } else { home_x } }
+        else { home_x }
+    if walkable(terrain_at(candidate,home_y,seed+layer*997u64)) { candidate } else { home_x }
+}
+
+pub fn wildlife_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let species = wildlife_species_at(home_x,home_y,seed,layer)
+    let phase = (tick/(species+2u64))%5u64
+    let candidate = if phase==1u64 { if home_y>6u64 { home_y-1u64 } else { home_y } }
+        else if phase==3u64 { if home_y<4095u64 { home_y+1u64 } else { home_y } }
+        else { home_y }
+    if walkable(terrain_at(home_x,candidate,seed+layer*997u64)) { candidate } else { home_y }
+}
+
+pub fn wildlife_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut found = false
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer) {
+                let px = wildlife_position_x(hx,hy,seed,layer,tick)
+                let py = wildlife_position_y(hx,hy,seed,layer,tick)
+                if px==x && py==y { found = true }
+            }
+        }
+    }
+    found
+}
+
+pub fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut species = 0u64
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if wildlife_at(hx,hy,seed,layer) {
+                let px = wildlife_position_x(hx,hy,seed,layer,tick)
+                let py = wildlife_position_y(hx,hy,seed,layer,tick)
+                if px==x && py==y { species=wildlife_species_at(hx,hy,seed,layer) }
+            }
+        }
+    }
+    species
+}
+
+pub fn wildlife_name(kind: u64) -> str {
+    if kind==0u64 { "Mossback grazer" }
+    else if kind==1u64 { "Glasswing hare" }
+    else if kind==2u64 { "Ashwood strider" }
+    else { "Lumen fox" }
+}
+
+pub fn npc_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:npc:${x}:${y}"
+}
+
+pub fn npc_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    x >= 6u64 && y >= 6u64 && x < 4090u64 && y < 4090u64
+        && walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*67u64+y*109u64+seed*31u64+layer*43u64)%173u64==0u64
+}
+
+/// Travelers follow a deterministic five-position local route. Their home
+/// coordinate remains the persistent identity regardless of their current tile.
+pub fn npc_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
+    let phase = (tick/cadence)%5u64
+    let candidate = if phase==2u64 { home_x+1u64 }
+        else if phase==4u64 { home_x-1u64 }
+        else { home_x }
+    if walkable(terrain_at(candidate,home_y,seed+layer*997u64)) { candidate } else { home_x }
+}
+
+pub fn npc_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let cadence = 3u64 + (home_x*7u64+home_y*11u64+seed+layer*5u64)%3u64
+    let phase = (tick/cadence)%5u64
+    let candidate = if phase==1u64 { home_y-1u64 }
+        else if phase==3u64 { home_y+1u64 }
+        else { home_y }
+    if walkable(terrain_at(home_x,candidate,seed+layer*997u64)) { candidate } else { home_y }
+}
+
+pub fn npc_roams_to(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut found = false
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if npc_at(hx,hy,seed,layer)
+                && npc_position_x(hx,hy,seed,layer,tick)==x
+                && npc_position_y(hx,hy,seed,layer,tick)==y { found=true }
+        }
+    }
+    found
+}
+
+pub fn npc_home_x_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut home = x
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if npc_at(hx,hy,seed,layer)
+                && npc_position_x(hx,hy,seed,layer,tick)==x
+                && npc_position_y(hx,hy,seed,layer,tick)==y { home=hx }
+        }
+    }
+    home
+}
+
+pub fn npc_home_y_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
+    let min_x = if x>6u64 { x-1u64 } else { 6u64 }
+    let min_y = if y>6u64 { y-1u64 } else { 6u64 }
+    let max_x = if x<4095u64 { x+1u64 } else { 4095u64 }
+    let max_y = if y<4095u64 { y+1u64 } else { 4095u64 }
+    let mut home = y
+    for hx in min_x..(max_x+1u64) {
+        for hy in min_y..(max_y+1u64) {
+            if npc_at(hx,hy,seed,layer)
+                && npc_position_x(hx,hy,seed,layer,tick)==x
+                && npc_position_y(hx,hy,seed,layer,tick)==y { home=hy }
+        }
+    }
+    home
+}
+
+pub fn npc_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
+    let biome = biome_at(x,y,seed+layer*997u64)
+    if biome==0u64 { "Wayfarer" }
+    else if biome==1u64 { "Grove keeper" }
+    else if biome==2u64 { "Stone listener" }
+    else if biome==3u64 { "Reed watcher" }
+    else if biome==4u64 { "Dune pilgrim" }
+    else { "Frost wanderer" }
+}
+
+pub fn npc_dialogue(stage: u64, title: str, layer: u64) -> str {
+    if stage==1u64 { "${title}: The paths remember those who travel them." }
+    else if stage==2u64 { "${title}: The Fracture left traces beyond the visible world." }
+    else { "${title}: Seek the Echoes where the land feels unlike itself." }
+}
+
+/// Persistent settlement anchor. Rare sites are deterministic, walkable and
+/// kept separate from the existing fixture types.
+pub fn settlement_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:settlement:${x}:${y}"
+}
+
+pub fn settlement_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
+    x >= 8u64 && y >= 8u64 && x < 4088u64 && y < 4088u64
+        && walkable(terrain_at(x,y,seed+layer*997u64))
+        && (x*193u64+y*313u64+seed*71u64+layer*127u64)%997u64==0u64
+        && !container_site_at(x,y,seed,layer)
+        && !wildlife_at(x,y,seed,layer)
+        && !npc_at(x,y,seed,layer)
+}
+
+pub fn settlement_title_at(x: u64, y: u64, seed: u64, layer: u64) -> str {
+    let biome = biome_at(x,y,seed+layer*997u64)
+    if biome==0u64 { "Waystone Hamlet" }
+    else if biome==1u64 { "Mossveil Enclave" }
+    else if biome==2u64 { "Highstone Refuge" }
+    else if biome==3u64 { "Reedwater Haven" }
+    else if biome==4u64 { "Suncleft Outpost" }
+    else { "Frostmere Shelter" }
+}
+
+pub fn settlement_dialogue(stage: u64, title: str) -> str {
+    if stage==1u64 { "${title}: A shelter survives when travelers remember it." }
+    else if stage==2u64 { "${title}: We keep the old paths open, even where the layers fray." }
+    else { "${title}: The Fracture changed the horizon. It did not erase every home." }
+}
+
+/// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
+/// playable world and are represented as separate decimal fields, avoiding
+/// the collisions of the former 64-bit discovery hash.
+pub fn echo_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:${x}:${y}"
+}
+
+/// Keep persisted coordinates inside the playable world. This also makes
+/// neighbor sampling safe for older, truncated or manually altered saves.
+pub fn clamp_world_coordinate(value: u64) -> u64 {
+    if value < 6u64 { 6u64 }
+    else if value > 4095u64 { 4095u64 }
+    else { value }
+}
+
+/// Normalize untrusted save data before it reaches movement or terrain code.
+pub fn sanitize_save(mut data: SaveData) -> SaveData {
+    data.x = clamp_world_coordinate(data.x)
+    data.y = clamp_world_coordinate(data.y)
+    if data.max_health == 0u64 { data.max_health = 10u64 }
+    if data.health == 0u64 { data.health = 1u64 }
+    if data.health > data.max_health { data.health = data.max_health }
+    if data.level == 0u64 { data.level = 1u64 }
+    if data.day == 0u64 { data.day = 1u64 }
+    if data.world_ticks == 0u64 && data.day > 1u64 { data.world_ticks = (data.day-1u64)*24u64 }
+    data.layer = data.layer % 5u64
+    data
+}
+
+/// Quintic-free smooth interpolation over a 0..64 lattice interval.
