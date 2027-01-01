@@ -64,7 +64,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Development completion gate
 
-The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with seamless terrain blending; persistent containers and settlement changes; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
+The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with seamless terrain blending; settlement changes and richer entity state; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
 
 ## Mythology foundation
 
@@ -83,3 +83,5 @@ See [WORLD.md](WORLD.md) for the current canon and open design questions.
 ## Project boundary
 
 This is a separate game project. It does not share the Xyool RPG's characters, world, progression or architecture unless that is explicitly approved later.
+
+- Added deterministic storehouse sites with persistent wood/stone/food inventories and transactional deposit/withdraw-all controls.
