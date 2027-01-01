@@ -538,7 +538,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_wildlife_species = 0u64
         },
         .NpcCheckResult(stage) => {
-            s.npc_pending_stage = if stage >= 3u64 { 3u64 } else { stage+1u64 }
+            s.npc_pending_stage = npc_next_relationship_stage(stage)
             let value = web.WireOut.new()
             value.u64(s.npc_pending_stage)
             cmds.idb_put("npc-record","the-first-expanse",s.pending_npc_key,value.into_vec())
