@@ -4,6 +4,8 @@ This page is an implementation inventory, not a promise that the complete game i
 
 ## Implemented foundations
 
+- **Shared progression:** Echo discoveries and hostile defeats award experience through the same threshold-based level-up function; each level increases maximum health and restores health.
+
 - **Discovery journal integrity:** The journal reports only the player's documented Echo count as confirmed evidence; pre-existing cosmological claims are no longer presented as player-confirmed facts. Its interpretation of Echo traces is explicitly labeled as theory.
 
 | System | Current implementation |
