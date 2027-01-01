@@ -22,10 +22,24 @@ priv fn wildlife_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
         && walkable(terrain_at(x,y,seed+layer*997u64))
 }
 
+/// Species-specific activity windows use the saved 24-tick world day.
+/// These are presentation/simulation states only; they do not alter population,
+/// survival, or player resources.
+priv fn wildlife_is_active(kind: u64, hour: u64) -> bool {
+    let h = hour % 24u64
+    if kind == 0u64 || kind == 1u64 {
+        h >= 5u64 && h < 19u64
+    } else if kind == 2u64 {
+        (h >= 4u64 && h < 8u64) || (h >= 17u64 && h < 22u64)
+    } else {
+        h >= 19u64 || h < 5u64
+    }
+}
+
 /// Each deterministic home site follows a compact five-position grazing loop.
 priv fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let species = wildlife_species_at(home_x,home_y,seed,layer)
-    let phase = (tick/(species+2u64))%5u64
+    let phase = if wildlife_is_active(species,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
     let candidate = if phase==2u64 { if home_x<4095u64 { home_x+1u64 } else { home_x } }
         else if phase==4u64 { if home_x>6u64 { home_x-1u64 } else { home_x } }
         else { home_x }
@@ -34,7 +48,7 @@ priv fn wildlife_position_x(home_x: u64, home_y: u64, seed: u64, layer: u64, tic
 
 priv fn wildlife_position_y(home_x: u64, home_y: u64, seed: u64, layer: u64, tick: u64) -> u64 {
     let species = wildlife_species_at(home_x,home_y,seed,layer)
-    let phase = (tick/(species+2u64))%5u64
+    let phase = if wildlife_is_active(species,tick) { (tick/(species+2u64))%5u64 } else { 0u64 }
     let candidate = if phase==1u64 { if home_y>6u64 { home_y-1u64 } else { home_y } }
         else if phase==3u64 { if home_y<4095u64 { home_y+1u64 } else { home_y } }
         else { home_y }
@@ -110,20 +124,6 @@ priv fn wildlife_species_roaming_at(x: u64, y: u64, seed: u64, layer: u64, tick:
         }
     }
     species
-}
-
-/// Species-specific activity windows use the saved 24-tick world day.
-/// These are presentation/simulation states only; they do not alter population,
-/// survival, or player resources.
-priv fn wildlife_is_active(kind: u64, hour: u64) -> bool {
-    let h = hour % 24u64
-    if kind == 0u64 || kind == 1u64 {
-        h >= 5u64 && h < 19u64
-    } else if kind == 2u64 {
-        (h >= 4u64 && h < 8u64) || (h >= 17u64 && h < 22u64)
-    } else {
-        h >= 19u64 || h < 5u64
-    }
 }
 
 priv fn wildlife_activity_at(x: u64, y: u64, seed: u64, layer: u64, tick: u64) -> bool {
