@@ -500,3 +500,37 @@ test "NPC dialogue progression is bounded and layer aware" {
     assert npc_dialogue(3u64,"Wayfarer",0u64) == "Wayfarer: Seek the Echoes where the land feels unlike itself."
     assert npc_dialogue(9u64,"Wayfarer",0u64) == npc_dialogue(3u64,"Wayfarer",0u64)
 }
+
+
+test "settlement records have stable world layer and coordinate identity" {
+    assert settlement_record_key(21u64,0u64,80u64,96u64) == "21:0:settlement:80:96"
+    assert settlement_record_key(21u64,0u64,80u64,96u64) != settlement_record_key(21u64,0u64,81u64,96u64)
+    assert settlement_record_key(21u64,0u64,80u64,96u64) != settlement_record_key(21u64,1u64,80u64,96u64)
+    assert settlement_record_key(21u64,0u64,80u64,96u64) != settlement_record_key(22u64,0u64,80u64,96u64)
+}
+
+test "settlement sites are deterministic walkable and separate from fixture sites" {
+    let mut found = false
+    for x in 8u64..1024u64 {
+        for y in 8u64..1024u64 {
+            if settlement_at(x,y,31u64,2u64) {
+                found = true
+                assert settlement_at(x,y,31u64,2u64)
+                assert walkable(terrain_at(x,y,31u64+2u64*997u64))
+                assert !container_site_at(x,y,31u64,2u64)
+                assert !wildlife_at(x,y,31u64,2u64)
+                assert !npc_at(x,y,31u64,2u64)
+                assert settlement_title_at(x,y,31u64,2u64) == settlement_title_at(x,y,31u64,2u64)
+            }
+        }
+    }
+    assert found
+    assert !settlement_at(7u64,40u64,31u64,2u64)
+}
+
+test "settlement visit dialogue progression is bounded" {
+    assert settlement_dialogue(1u64,"Waystone Hamlet") == "Waystone Hamlet: A shelter survives when travelers remember it."
+    assert settlement_dialogue(2u64,"Waystone Hamlet") == "Waystone Hamlet: We keep the old paths open, even where the layers fray."
+    assert settlement_dialogue(3u64,"Waystone Hamlet") == "Waystone Hamlet: The Fracture changed the horizon. It did not erase every home."
+    assert settlement_dialogue(9u64,"Waystone Hamlet") == settlement_dialogue(3u64,"Waystone Hamlet")
+}
