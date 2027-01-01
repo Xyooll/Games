@@ -61,7 +61,7 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Local weather is derived from world seed, regional coordinates, day and dimensional layer.
 - Current conditions include clear, wind, fog, rain and storm.
 - Moisture and temperature influence the condition distribution; dry regions favor clear/wind and very moist regions favor rain/storm/fog.
-- The current implementation displays the local condition in the expedition HUD. Fog and storms add one health point to hostile manifestations when they emerge. Weather visuals, movement effects and a time-of-day clock are not yet implemented.
+- The current implementation displays the local condition in the expedition HUD. Fog and storms add one health point to hostile manifestations when they emerge. The saved movement-driven world clock also resolves dawn, morning, day, dusk and night phases in the HUD. Weather visuals, weather-driven movement effects and phase-specific creature schedules are not yet implemented.
 
 ### Chunk and modification architecture
 
@@ -73,8 +73,8 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Echo discoveries are stored independently using exact world, layer and coordinate keys.
 - Hostile manifestations use stable world/layer/coordinate identities. Their defeat is written to IndexedDB before experience is awarded; revisiting the same coordinate in that world layer checks the record and does not respawn a defeated manifestation.
 - Manifestation checks and defeat writes are asynchronous and block movement/world switching/save operations while the record is in flight. If storage fails, the game avoids awarding experience for an unpersisted defeat.
-- The field journal can enumerate edit keys for the current world/layer using the pinned IndexedDB prefix-key API (maximum 4,096 keys per request) and display the synchronized count. This is an index/count view only; it does not yet reconstruct edited tiles into the renderer.
-- The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler. The pinned `blood-web` IndexedDB API exposes prefix key enumeration (`idb_keys`, capped at 4,096 results per request); chunk-local edit prefixes now make targeted edit-ledger retrieval possible, but the loader and renderer integration remain unfinished.
+- The field journal can enumerate edit keys for the current world/layer using the pinned IndexedDB prefix-key API and display the synchronized count. The renderer also overlays harvested tiles from the active chunk edit masks.
+- The active neighborhood is implemented as a player-centered 3 × 3 chunk cache. It loads chunk edit ledgers, reuses overlapping entries during movement between chunks, and exposes cached terrain and edit masks to the renderer. Runtime performance and browser stress testing remain outstanding.
 - Resource harvesting now writes both its original per-tile identity and a chunk-local edit key in one atomic IndexedDB batch. Chunk-local keys group edits by world, layer and 16×16 chunk, allowing future chunk loads to fetch only the relevant edit ledger.
 - The renderer overlays harvested tiles as depleted ground across the loaded 3 × 3 neighborhood. Each chunk has 256 tile flags packed into four 64-bit words; the neighborhood holds nine such masks.
 - The player-centered neighborhood loads up to nine chunk edit ledgers concurrently, each bounded to 256 keys. Requests are clipped at the 256 × 256 chunk-world edges.
@@ -131,7 +131,7 @@ These are implementation milestones, not claims that the complete open-world sim
 - The current encounter position is resolved back to its stable home coordinate before the conversation key is read or written. Conversation progress therefore follows the traveler rather than the tile currently occupied.
 - Each traveler has a home-coordinate-stable IndexedDB record. First interaction creates conversation stage one; subsequent interactions advance through three authored dialogue stages, then remain at the final stage.
 - Conversation progress is committed before the dialogue stage is applied to game state. A failed storage write does not advance the conversation.
-- This is a persistent encounter/dialogue foundation, not yet a complete NPC simulation. Schedules, movement, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
+- This is a persistent encounter/dialogue and local-movement foundation, not yet a complete NPC simulation. Schedules, needs, faction relationships, settlement ownership, branching quests and companion behavior remain unimplemented.
 
 
 ### Persistent settlement waystations
