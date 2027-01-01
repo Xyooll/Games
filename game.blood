@@ -26,6 +26,24 @@ pub struct State {
     pub message: str = "The Expanse awaits."
 }
 
+@derive(Copy, Eq, Show, Default)
+pub struct SaveData {
+    pub x: u64 = 40u64
+    pub y: u64 = 40u64
+    pub seed: u64 = 1u64
+    pub echoes_found: u64 = 0u64
+    pub health: u64 = 10u64
+    pub wood: u64 = 0u64
+    pub stone: u64 = 0u64
+    pub food: u64 = 0u64
+    pub campfires: u64 = 0u64
+    pub xp: u64 = 0u64
+    pub level: u64 = 1u64
+    pub day: u64 = 1u64
+    pub layer: u64 = 0u64
+    pub essence: u64 = 0u64
+}
+
 @derive(Copy, Eq, Show)
 pub enum Msg {
     North
@@ -40,6 +58,11 @@ pub enum Msg {
     Rest
     SwitchLayer
     Journal
+    Save
+    Load
+    SaveResult(bool)
+    LoadMissing
+    Loaded(SaveData)
 }
 
 pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
@@ -84,7 +107,7 @@ pub fn init(move _p: Props) -> State {
     State { x: 40u64, y: 40u64, seed: 1u64, echoes_found: 0u64 }
 }
 
-pub fn on(mut s: State, move msg: Msg, mut _cmds: web.Cmds<Msg>) {
+pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     match msg {
         .North => step(mut s, 0i64, -1i64),
         .South => step(mut s, 0i64, 1i64),
@@ -186,6 +209,51 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: web.Cmds<Msg>) {
             } else { s.message = "Discover three Echo traces before crossing layers." }
         },
         .Journal => { s.journal_open = !s.journal_open },
+        .Save => {
+            let w = web.WireOut.new()
+            w.u64(s.x)
+            w.u64(s.y)
+            w.u64(s.seed)
+            w.u64(s.echoes_found)
+            w.u64(s.health)
+            w.u64(s.wood)
+            w.u64(s.stone)
+            w.u64(s.food)
+            w.u64(s.campfires)
+            w.u64(s.xp)
+            w.u64(s.level)
+            w.u64(s.day)
+            w.u64(s.layer)
+            w.u64(s.essence)
+            cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
+            s.message = "Saving expedition to this browser..."
+        },
+        .Load => {
+            cmds.idb_get("load", "the-first-expanse", "slot-1")
+            s.message = "Loading saved expedition..."
+        },
+        .SaveResult(ok) => {
+            s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
+        },
+        .LoadMissing => { s.message = "No saved expedition was found on this device." },
+        .Loaded(data) => {
+            s.x = data.x
+            s.y = data.y
+            s.seed = data.seed
+            s.echoes_found = data.echoes_found
+            s.health = data.health
+            s.wood = data.wood
+            s.stone = data.stone
+            s.food = data.food
+            s.campfires = data.campfires
+            s.xp = data.xp
+            s.level = data.level
+            s.day = data.day
+            s.layer = data.layer
+            s.essence = data.essence
+            s.enemy_hp = 0u64
+            s.message = "Saved expedition restored."
+        },
     }
 }
 
@@ -218,6 +286,51 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("e", .Interact)
     sub.shortcut("g", .Gather)
     sub.shortcut("j", .Journal)
+}
+
+pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
+    sub.shortcut("ArrowUp", .North)
+    sub.shortcut("w", .North)
+    sub.shortcut("ArrowDown", .South)
+    sub.shortcut("s", .South)
+    sub.shortcut("ArrowLeft", .West)
+    sub.shortcut("a", .West)
+    sub.shortcut("ArrowRight", .East)
+    sub.shortcut("d", .East)
+    sub.shortcut(" ", .Attack)
+    sub.shortcut("e", .Interact)
+    sub.shortcut("g", .Gather)
+    sub.shortcut("j", .Journal)
+    sub.idb("save") { move result =>
+        match result {
+            .Ok(.Ok) => .SaveResult(true),
+            _ => .SaveResult(false),
+        }
+    }
+    sub.idb("load") { move result =>
+        match result {
+            .Ok(.Value(.Some(bytes))) => {
+                let r = web.WireIn.new(bytes)
+                .Loaded(SaveData {
+                    x: r.u64() ?? 40u64,
+                    y: r.u64() ?? 40u64,
+                    seed: r.u64() ?? 1u64,
+                    echoes_found: r.u64() ?? 0u64,
+                    health: r.u64() ?? 10u64,
+                    wood: r.u64() ?? 0u64,
+                    stone: r.u64() ?? 0u64,
+                    food: r.u64() ?? 0u64,
+                    campfires: r.u64() ?? 0u64,
+                    xp: r.u64() ?? 0u64,
+                    level: r.u64() ?? 1u64,
+                    day: r.u64() ?? 1u64,
+                    layer: r.u64() ?? 0u64,
+                    essence: r.u64() ?? 0u64,
+                })
+            },
+            _ => .LoadMissing,
+        }
+    }
 }
 
 pub fn draw(s: State, mut v: web.View<Msg>) {
@@ -279,6 +392,8 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.button("rest", "Rest / recover", .Rest, class: "action-button")
             v.button("layer", "Cross layer", .SwitchLayer, class: "action-button")
             v.button("journal", "Journal", .Journal, class: "action-button")
+            v.button("save", "Save", .Save, class: "action-button")
+            v.button("load", "Load", .Load, class: "action-button")
             v.button("new-world", "Generate another world", .NewWorld, class: "world-button")
         }
         v.cls_text("footer", "footer", "FIRST PLAYABLE SLICE · BLOOD GAME STATE · DETERMINISTIC TERRAIN")
@@ -286,7 +401,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
 }
 
 pub fn app() -> web.App<State, Msg, Props> {
-    web.App.from("the-first-expanse", init, draw, on).listen(listen)
+    web.App.from("the-first-expanse", init, draw, on).listen(listen).listen(listen)
 }
 
 @export("bw_call")
