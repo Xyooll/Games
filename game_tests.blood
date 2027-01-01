@@ -81,6 +81,31 @@ test "Echo record keys preserve exact world and layer identity" {
     assert echo_record_key(7u64, 2u64, 100u64, 200u64) != echo_record_key(8u64, 2u64, 100u64, 200u64)
 }
 
+test "chunk ledger failure never marks an incomplete snapshot as loaded" {
+    let mut s = State { chunk_window_pending:2u64, chunk_window_loaded:false }
+    finish_chunk_window_read(mut s)
+    assert s.chunk_window_pending == 1u64
+    assert s.chunk_load_pending
+    assert !s.chunk_window_loaded
+    fail_chunk_window_read(mut s)
+    assert s.chunk_window_pending == 0u64
+    assert !s.chunk_load_pending
+    assert s.chunk_window_failed
+    assert !s.chunk_window_loaded
+}
+
+test "chunk ledger retry clears failure only when a fresh request begins" {
+    let mut s = State { chunk_window_pending:1u64, chunk_window_failed:true }
+    finish_chunk_window_read(mut s)
+    assert !s.chunk_window_loaded
+    s.chunk_window_failed = false
+    s.chunk_window_pending = 1u64
+    s.chunk_load_pending = true
+    finish_chunk_window_read(mut s)
+    assert s.chunk_window_loaded
+    assert !s.chunk_load_pending
+}
+
 // ============================================================================
 // CHUNK COORDINATES, WINDOW MAPPING, AND CACHE BEHAVIOR
 // ============================================================================
