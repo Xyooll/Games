@@ -152,7 +152,7 @@ These are implementation milestones, not claims that the complete open-world sim
 
 ### Local traveler movement
 
-- Traveler fixtures now move around their deterministic home sites on a five-position route. Their cadence varies by home coordinate, world seed and dimensional layer. Biome schedules govern their active hours, and severe storms keep them at home.
+- Traveler fixtures now move around their deterministic home sites on a five-position route. Their cadence varies by home coordinate, world seed and dimensional layer. Biome schedules govern their active hours; a deterministic energy need declines during the daily routine, reaches a rest threshold, and resets after overnight rest. Severe storms also keep travelers at home.
 - Each candidate position is checked against walkable terrain; a blocked step returns the traveler to its home coordinate.
 - The renderer and interaction system resolve travelers at their current world-tick position.
 - Encounter lookup resolves the moving position back to the stable home coordinate, so IndexedDB conversation identity and biome-derived title do not change as the traveler moves.
