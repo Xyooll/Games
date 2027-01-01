@@ -29,8 +29,8 @@ priv fn nearest_walkable_layer_arrival(x: u64, y: u64, seed: u64, layer: u64) ->
     let min_y = if y > 14u64 { y - 8u64 } else { 6u64 }
     let max_x = if x < 4087u64 { x + 8u64 } else { 4095u64 }
     let max_y = if y < 4087u64 { y + 8u64 } else { 4095u64 }
-    let mut best = LayerArrival {}
-    let mut best_distance = 8192u64
+    let best = LayerArrival {}
+    let best_distance = 8192u64
     for candidate_x in min_x..(max_x + 1u64) {
         for candidate_y in min_y..(max_y + 1u64) {
             let dx = if candidate_x > x { candidate_x - x } else { x - candidate_x }
@@ -190,9 +190,9 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 let east = terrain_at(s.x + 1u64, s.y, seed)
                 let south = terrain_at(s.x, s.y + 1u64, seed)
                 let west = terrain_at(s.x - 1u64, s.y, seed)
-                let mut tx = s.x
-                let mut ty = s.y
-                let mut resource = 0u64
+                let tx = s.x
+                let ty = s.y
+                let resource = 0u64
                 if north == 2u64 || north == 3u64 {
                     ty = s.y - 1u64
                     resource = north
