@@ -1078,3 +1078,30 @@ test "rest and interaction share the same transaction exclusion rule" {
     assert rest_is_blocked(State { settlement_pending:true }) == world_transaction_pending(State { settlement_pending:true })
     assert rest_is_blocked(State { save_pending:true }) == world_transaction_pending(State { save_pending:true })
 }
+
+ 
+// ============================================================================
+// WEATHER-DRIVEN TRAVEL — WORLD-TIME COST
+// ============================================================================
+test "ordinary weather preserves one-tick movement" {
+    assert weather_movement_cost(0u64) == 1u64
+    assert weather_movement_cost(1u64) == 1u64
+    assert weather_movement_cost(2u64) == 1u64
+    assert weather_movement_cost(3u64) == 1u64
+}
+
+test "storms make each successful movement consume two world ticks" {
+    assert weather_movement_cost(4u64) == 2u64
+}
+
+test "storm movement cost advances the day correctly across a boundary" {
+    let ticks = 23u64 + weather_movement_cost(4u64)
+    assert ticks == 25u64
+    assert 1u64 + ticks / 24u64 == 2u64
+}
+
+test "ordinary movement advances the day at the exact 24 tick boundary" {
+    let ticks = 23u64 + weather_movement_cost(0u64)
+    assert ticks == 24u64
+    assert 1u64 + ticks / 24u64 == 2u64
+}
