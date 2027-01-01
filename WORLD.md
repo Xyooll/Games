@@ -94,3 +94,13 @@ These are implementation milestones, not claims that the complete open-world sim
 - The cause and agents of the Fracture.
 - How travel between layers works and what it costs.
 - Whether any layer is currently inaccessible or only difficult to reach.
+
+
+### Persistent placed structures — campfires
+
+- Campfires are stored as typed structure records in the owning chunk edit namespace, keyed by world seed, dimensional layer and row-major tile slot.
+- Placement checks the exact key before writing. Duplicate placement is rejected without spending materials.
+- Materials are deducted only after IndexedDB confirms the structure write. Storage/check failures do not consume wood or stone.
+- Chunk loads enumerate resource-edit and structure keys together, then decode them into separate compact bitplanes. The 3×3 cache carries campfire masks alongside terrain and resource edits; overlap reuse preserves both.
+- The map renders a placed campfire with a distinct marker, including when the player occupies its tile.
+- This first structure type is persistent and visible. Container inventories, settlement structures, NPCs and wildlife remain unimplemented.
