@@ -79,8 +79,9 @@ pub enum Msg {
     EchoCheckResult(bool)
     EchoRecordResult(bool)
     EchoCheckFailed
-    EditCheckResult(bool)
+    EditCheckResult(u64)
     EditRecordResult(bool)
+    EditMigrationResult(bool)
     EditCheckFailed
     EditKeysLoaded(u64)
     EditKeysFailed
@@ -621,14 +622,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_echo_key = ""
             s.message = "The Echo record could not be checked. Storage may be unavailable."
         },
-        .EditCheckResult(found) => {
-            if found {
-                s.edit_check_pending = false
-                s.pending_edit_key = ""
-                s.pending_resource = 0u64
-                s.pending_edit_x = 0u64
-                s.pending_edit_y = 0u64
-                s.message = "That resource has already been harvested in this world."
+        .EditCheckResult(resource_kind) => {
+            if resource_kind > 0u64 {
+                let w = web.WireOut.new()
+                w.u64(resource_kind)
+                let chunk_key = chunk_edit_key(s.seed, s.layer,
+                    s.pending_edit_x, s.pending_edit_y)
+                cmds.idb_put("edit-migrate", "the-first-expanse", chunk_key, w.into_vec())
+                s.message = "This resource is already harvested. Updating its chunk index..."
             } else {
                 let legacy_value = web.WireOut.new()
                 legacy_value.u64(s.pending_resource)
@@ -662,6 +663,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_resource = 0u64
             s.pending_edit_x = 0u64
             s.pending_edit_y = 0u64
+        },
+        .EditMigrationResult(ok) => {
+            s.edit_check_pending = false
+            s.pending_edit_key = ""
+            s.pending_resource = 0u64
+            s.pending_edit_x = 0u64
+            s.pending_edit_y = 0u64
+            s.message = if ok { "Previously harvested resource indexed for chunk loading." } else { "The old harvest record is intact, but its chunk index could not be migrated." }
         },
         .EditCheckFailed => {
             s.edit_check_pending = false
@@ -744,9 +753,18 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
     }
     sub.idb("edit-check") { move result =>
         match result {
-            .Ok(.Value(.Some(_))) => .EditCheckResult(true),
-            .Ok(.Value(.None)) => .EditCheckResult(false),
+            .Ok(.Value(.Some(bytes))) => {
+                let r = web.WireIn.new(bytes)
+                .EditCheckResult(r.u64() ?? 0u64)
+            },
+            .Ok(.Value(.None)) => .EditCheckResult(0u64),
             _ => .EditCheckFailed,
+        }
+    }
+    sub.idb("edit-migrate") { move result =>
+        match result {
+            .Ok(.Ok) => .EditMigrationResult(true),
+            _ => .EditMigrationResult(false),
         }
     }
     sub.idb("edit-record") { move result =>
