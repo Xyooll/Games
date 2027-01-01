@@ -20,7 +20,7 @@ priv fn tile_symbol(kind: u64) -> str {
     else { "✧" }
 }
 
-pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
+priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("ArrowUp", .North)
     sub.shortcut("w", .North)
     sub.shortcut("ArrowDown", .South)
@@ -208,7 +208,7 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
     }
 }
 
-pub fn draw(s: State, mut v: web.View<Msg>) {
+priv fn draw(s: State, mut v: web.View<Msg>) {
     let world_seed = s.seed + s.layer * 997u64
     v.cls("main", "game-shell") { v =>
         v.cls_text("h1", "game-title", "THE FIRST EXPANSE")
