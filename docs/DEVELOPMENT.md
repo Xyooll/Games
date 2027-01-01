@@ -77,3 +77,11 @@ Release is not authorized merely because a build workflow exists. Before release
 - Save/load and legacy migration must be verified.
 - Known defects and incomplete systems must be documented.
 - The user must explicitly authorize the manual workflow, which also deploys GitHub Pages.
+## Latest validation attempt — 2027-01-01
+
+- GitHub Actions run: [53218926413](https://github.com/Xyooll/Games/actions/runs/53218926413).
+- Blood 0.0.30 installation and pinned dependency resolution succeeded.
+- `blood check` reached semantic checking and rejected eight definitions: seven mutable-argument convention mismatches and one invalid `Copy` derive on `State`, which owns string fields; it also found one missing argument in a traveler-energy regression test.
+- Corrective source commits remove `Copy` from `State`, mark mutable call arguments explicitly, pass all five arguments to `npc_energy_at`, and correct the save-normalization tests to pass mutable inputs.
+- These post-run corrections are committed but have not been compiler-verified. `blood test`, `blood lint`, WebAssembly generation and browser-site generation were skipped because `blood check` failed.
+- The temporary one-time push trigger and marker were removed after the run. The workflow is manual-only, with deployment disabled unless explicitly requested.
