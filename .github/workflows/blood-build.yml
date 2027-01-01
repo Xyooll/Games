@@ -39,5 +39,5 @@ jobs:
 
       - name: Build static browser site
         run: |
-          blood run site.main target/site
+          blood run site.main -- target/site
           test -s target/site/index.html
