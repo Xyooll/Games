@@ -27,6 +27,13 @@ pub struct ChunkTerrain {
 pub struct ChunkCacheEntry {
     pub terrain: ChunkTerrain = ChunkTerrain {}
     pub edits: ChunkEditMask = ChunkEditMask {}
+    pub campfires: ChunkEditMask = ChunkEditMask {}
+}
+
+@derive(Copy, Eq, Show, Default, web.Wire)
+pub struct ChunkEditSnapshot {
+    pub edits: ChunkEditMask = ChunkEditMask {}
+    pub campfires: ChunkEditMask = ChunkEditMask {}
 }
 
 @derive(Copy, Eq, Show, Default)
@@ -63,6 +70,12 @@ pub struct State {
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
     pub campfires: u64 = 0u64
+    pub campfire_pending: bool = false
+    pub pending_campfire_key: str = ""
+    pub pending_campfire_x: u64 = 0u64
+    pub pending_campfire_y: u64 = 0u64
+    pub pending_campfire_seed: u64 = 0u64
+    pub pending_campfire_layer: u64 = 0u64
     pub xp: u64 = 0u64
     pub level: u64 = 1u64
     pub day: u64 = 1u64
@@ -136,17 +149,20 @@ pub enum Msg {
     EditRecordResult(bool)
     EditMigrationResult(bool)
     EditCheckFailed
+    CampfireCheckResult(bool)
+    CampfireCheckFailed
+    CampfireRecordResult(bool)
     EditKeysLoaded(u64)
     EditKeysFailed
-    ChunkEditsLoaded0(ChunkEditMask)
-    ChunkEditsLoaded1(ChunkEditMask)
-    ChunkEditsLoaded2(ChunkEditMask)
-    ChunkEditsLoaded3(ChunkEditMask)
-    ChunkEditsLoaded4(ChunkEditMask)
-    ChunkEditsLoaded5(ChunkEditMask)
-    ChunkEditsLoaded6(ChunkEditMask)
-    ChunkEditsLoaded7(ChunkEditMask)
-    ChunkEditsLoaded8(ChunkEditMask)
+    ChunkEditsLoaded0(ChunkEditSnapshot)
+    ChunkEditsLoaded1(ChunkEditSnapshot)
+    ChunkEditsLoaded2(ChunkEditSnapshot)
+    ChunkEditsLoaded3(ChunkEditSnapshot)
+    ChunkEditsLoaded4(ChunkEditSnapshot)
+    ChunkEditsLoaded5(ChunkEditSnapshot)
+    ChunkEditsLoaded6(ChunkEditSnapshot)
+    ChunkEditsLoaded7(ChunkEditSnapshot)
+    ChunkEditsLoaded8(ChunkEditSnapshot)
     ChunkEditsFailed0
     ChunkEditsFailed1
     ChunkEditsFailed2
@@ -334,6 +350,32 @@ pub fn chunk_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${prefix}${chunk_tile_index(x, y)}"
 }
 
+/// A placed campfire is a typed record in the owning chunk edit namespace.
+pub fn campfire_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    let prefix = chunk_edit_prefix(seed, layer, chunk_x(x), chunk_y(y))
+    "${prefix}campfire:${chunk_tile_index(x,y)}"
+}
+
+pub fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
+    let mut mask = ChunkEditMask {}
+    for i in 0u64..keys.len() {
+        let parts = keys[i].split(":")
+        if parts.len() == 7u64 && parts[5] == "campfire" {
+            let slot = std.text.parse_u64(parts[6]) ?? 256u64
+            mask = chunk_mask_add_slot(mask,slot)
+        }
+    }
+    mask
+}
+
+pub fn chunk_edit_snapshot_from_keys(keys: Vec<str>) -> ChunkEditSnapshot {
+    ChunkEditSnapshot {
+        edits: chunk_edit_mask_from_keys(keys),
+        campfires: chunk_campfire_mask_from_keys(keys)
+    }
+}
+
+
 /// Stable identity for a hostile manifestation at one world/layer coordinate.
 /// Load the persisted edit index for the chunk containing the player.
 priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
@@ -391,8 +433,8 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x0,y0,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_0=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {} }
-                cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:256u32 })
+                s.chunk_window_0=ChunkCacheEntry { terrain: chunk_terrain_generate(x0,y0,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
+                cmds.idb_keys("chunk-cache-0","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x0,y0),web.IdbKeysOptions { store:"kv",limit:512u32 })
                 s.chunk_window_pending += 1u64
             }
         } else { s.chunk_window_0=ChunkCacheEntry {} }
@@ -403,7 +445,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x1,y1,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_1=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_1=ChunkCacheEntry { terrain: chunk_terrain_generate(x1,y1,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-1","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x1,y1),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -415,7 +457,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x2,y2,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_2=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_2=ChunkCacheEntry { terrain: chunk_terrain_generate(x2,y2,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-2","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x2,y2),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -427,7 +469,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x3,y3,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_3=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_3=ChunkCacheEntry { terrain: chunk_terrain_generate(x3,y3,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-3","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x3,y3),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -436,7 +478,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
         let previous4=chunk_window_index(cx,cy,old_x,old_y)
         if old_loaded && previous4 < 9u64 { s.chunk_window_4=chunk_window_entry(old,previous4) }
         else {
-                s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_4=ChunkCacheEntry { terrain: chunk_terrain_generate(cx,cy,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-4","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,cx,cy),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -447,7 +489,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x5,y5,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_5=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_5=ChunkCacheEntry { terrain: chunk_terrain_generate(x5,y5,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-5","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x5,y5),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -459,7 +501,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x6,y6,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_6=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_6=ChunkCacheEntry { terrain: chunk_terrain_generate(x6,y6,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-6","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x6,y6),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -471,7 +513,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x7,y7,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_7=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_7=ChunkCacheEntry { terrain: chunk_terrain_generate(x7,y7,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-7","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x7,y7),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -483,7 +525,7 @@ priv fn request_chunk_edits(mut s: State, mut cmds: web.Cmds<Msg>) {
             let previous=chunk_window_index(x8,y8,old_x,old_y)
             if old_loaded && previous < 9u64 { s.chunk_window_8=chunk_window_entry(old,previous) }
             else {
-                s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {} }
+                s.chunk_window_8=ChunkCacheEntry { terrain: chunk_terrain_generate(x8,y8,s.seed,s.layer), edits: ChunkEditMask {}, campfires: ChunkEditMask {} }
                 cmds.idb_keys("chunk-cache-8","the-first-expanse",chunk_edit_prefix(s.seed,s.layer,x8,y8),web.IdbKeysOptions { store:"kv",limit:256u32 })
                 s.chunk_window_pending += 1u64
             }
@@ -507,6 +549,20 @@ pub fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
         index < 9u64 && chunk_mask_has_slot(entry.edits,chunk_tile_index(x,y))
     }
 }
+/// Whether a persistent campfire occupies a tile in the active chunk window.
+pub fn chunk_window_has_campfire(s: State, x: u64, y: u64) -> bool {
+    if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
+    else {
+        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let entry = if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
+            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
+            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
+            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
+            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
+        index < 9u64 && chunk_mask_has_slot(entry.campfires,chunk_tile_index(x,y))
+    }
+}
+
 pub fn chunk_window_terrain(s: State, x: u64, y: u64) -> u64 {
     if s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
         let index=chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
@@ -701,9 +757,9 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
     let ny = if dy < 0i64 { if s.y > 6u64 { s.y - 1u64 } else { s.y } }
         else if dy > 0i64 { if s.y < 4095u64 { s.y + 1u64 } else { s.y } }
         else { s.y }
-    if s.chunk_load_pending || s.edit_check_pending {
-        s.message = "Wait for the current chunk or resource record to finish."
-    } else if s.enemy_check_pending || s.enemy_record_pending {
+    if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending {
+        s.message = "Wait for the current chunk or world-object record to finish."
+    } else if s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
         s.message = "Wait for the current manifestation record to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
@@ -738,7 +794,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
         .NewWorld => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -843,11 +899,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Craft => {
-            if s.wood >= 3u64 && s.stone >= 2u64 {
-                s.wood -= 3u64
-                s.stone -= 2u64
-                s.campfires += 1u64
-                s.message = "You assemble a field camp."
+            if s.campfire_pending || s.edit_check_pending || s.chunk_load_pending {
+                s.message = "Wait for current world storage operations before placing a campfire."
+            } else if s.wood >= 3u64 && s.stone >= 2u64 {
+                s.pending_campfire_x = s.x
+                s.pending_campfire_y = s.y
+                s.pending_campfire_seed = s.seed
+                s.pending_campfire_layer = s.layer
+                s.pending_campfire_key = campfire_record_key(s.seed,s.layer,s.x,s.y)
+                s.campfire_pending = true
+                cmds.idb_get("campfire-check","the-first-expanse",s.pending_campfire_key)
+                s.message = "Checking whether this tile already holds a campfire..."
             } else { s.message = "A field camp requires 3 wood and 2 stone." }
         },
         .Rest => {
@@ -889,56 +951,65 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .EditKeysFailed => {
             s.message = "World history could not be enumerated. Existing records remain intact."
         },
-                .ChunkEditsLoaded0(mask) => {
-            s.chunk_window_0.edits = mask
+                .ChunkEditsLoaded0(snapshot) => {
+            s.chunk_window_0.edits = snapshot.edits
+            s.chunk_window_0.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded1(mask) => {
-            s.chunk_window_1.edits = mask
+        .ChunkEditsLoaded1(snapshot) => {
+            s.chunk_window_1.edits = snapshot.edits
+            s.chunk_window_1.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded2(mask) => {
-            s.chunk_window_2.edits = mask
+        .ChunkEditsLoaded2(snapshot) => {
+            s.chunk_window_2.edits = snapshot.edits
+            s.chunk_window_2.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded3(mask) => {
-            s.chunk_window_3.edits = mask
+        .ChunkEditsLoaded3(snapshot) => {
+            s.chunk_window_3.edits = snapshot.edits
+            s.chunk_window_3.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded4(mask) => {
-            s.chunk_window_4.edits = mask
+        .ChunkEditsLoaded4(snapshot) => {
+            s.chunk_window_4.edits = snapshot.edits
+            s.chunk_window_4.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded5(mask) => {
-            s.chunk_window_5.edits = mask
+        .ChunkEditsLoaded5(snapshot) => {
+            s.chunk_window_5.edits = snapshot.edits
+            s.chunk_window_5.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded6(mask) => {
-            s.chunk_window_6.edits = mask
+        .ChunkEditsLoaded6(snapshot) => {
+            s.chunk_window_6.edits = snapshot.edits
+            s.chunk_window_6.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded7(mask) => {
-            s.chunk_window_7.edits = mask
+        .ChunkEditsLoaded7(snapshot) => {
+            s.chunk_window_7.edits = snapshot.edits
+            s.chunk_window_7.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
         },
-        .ChunkEditsLoaded8(mask) => {
-            s.chunk_window_8.edits = mask
+        .ChunkEditsLoaded8(snapshot) => {
+            s.chunk_window_8.edits = snapshot.edits
+            s.chunk_window_8.campfires = snapshot.campfires
             s.chunk_window_pending -= 1u64
             s.chunk_load_pending = s.chunk_window_pending > 0u64
             s.chunk_window_loaded = s.chunk_window_pending == 0u64
@@ -1144,6 +1215,48 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.pending_edit_y = 0u64
             s.message = "Resource history could not be checked. Storage may be unavailable."
         },
+        .CampfireCheckResult(found) => {
+            if found {
+                s.campfire_pending = false
+                s.pending_campfire_key = ""
+                s.message = "A campfire already occupies this tile; no materials were spent."
+            } else {
+                let value = web.WireOut.new()
+                value.u64(1u64)
+                cmds.idb_put("campfire-record","the-first-expanse",s.pending_campfire_key,value.into_vec())
+                s.message = "Recording the campfire placement..."
+            }
+        },
+        .CampfireCheckFailed => {
+            s.campfire_pending = false
+            s.pending_campfire_key = ""
+            s.message = "Campfire placement could not be checked. No materials were spent."
+        },
+        .CampfireRecordResult(ok) => {
+            s.campfire_pending = false
+            if ok {
+                s.wood -= 3u64
+                s.stone -= 2u64
+                s.campfires += 1u64
+                if s.seed == s.pending_campfire_seed && s.layer == s.pending_campfire_layer && s.chunk_window_loaded {
+                    let index = chunk_window_index(chunk_x(s.pending_campfire_x),chunk_y(s.pending_campfire_y),s.chunk_window_x,s.chunk_window_y)
+                    let slot = chunk_tile_index(s.pending_campfire_x,s.pending_campfire_y)
+                    if index == 0u64 { s.chunk_window_0.campfires = chunk_mask_add_slot(s.chunk_window_0.campfires,slot) }
+                    else if index == 1u64 { s.chunk_window_1.campfires = chunk_mask_add_slot(s.chunk_window_1.campfires,slot) }
+                    else if index == 2u64 { s.chunk_window_2.campfires = chunk_mask_add_slot(s.chunk_window_2.campfires,slot) }
+                    else if index == 3u64 { s.chunk_window_3.campfires = chunk_mask_add_slot(s.chunk_window_3.campfires,slot) }
+                    else if index == 4u64 { s.chunk_window_4.campfires = chunk_mask_add_slot(s.chunk_window_4.campfires,slot) }
+                    else if index == 5u64 { s.chunk_window_5.campfires = chunk_mask_add_slot(s.chunk_window_5.campfires,slot) }
+                    else if index == 6u64 { s.chunk_window_6.campfires = chunk_mask_add_slot(s.chunk_window_6.campfires,slot) }
+                    else if index == 7u64 { s.chunk_window_7.campfires = chunk_mask_add_slot(s.chunk_window_7.campfires,slot) }
+                    else if index == 8u64 { s.chunk_window_8.campfires = chunk_mask_add_slot(s.chunk_window_8.campfires,slot) }
+                }
+                s.message = "Campfire placed and saved at this world coordinate."
+            } else { s.message = "Campfire could not be saved; no materials were spent." }
+            s.pending_campfire_key = ""
+            s.pending_campfire_x = 0u64
+            s.pending_campfire_y = 0u64
+        },
         .SaveResult(ok) => {
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
         },
@@ -1239,6 +1352,19 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .EditRecordResult(false),
         }
     }
+    sub.idb("campfire-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(_))) => .CampfireCheckResult(true),
+            .Ok(.Value(.None)) => .CampfireCheckResult(false),
+            _ => .CampfireCheckFailed,
+        }
+    }
+    sub.idb("campfire-record") { move result =>
+        match result {
+            .Ok(.Ok) => .CampfireRecordResult(true),
+            _ => .CampfireRecordResult(false),
+        }
+    }
     sub.idb("enemy-check") { move result =>
         match result {
             .Ok(.Value(.Some(_))) => .EnemyCheckResult(true),
@@ -1258,15 +1384,15 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .EditKeysFailed,
         }
     }
-    sub.idb("chunk-cache-0") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded0(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed0 } }
-    sub.idb("chunk-cache-1") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded1(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed1 } }
-    sub.idb("chunk-cache-2") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded2(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed2 } }
-    sub.idb("chunk-cache-3") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded3(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed3 } }
-    sub.idb("chunk-cache-4") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded4(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed4 } }
-    sub.idb("chunk-cache-5") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded5(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed5 } }
-    sub.idb("chunk-cache-6") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded6(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed6 } }
-    sub.idb("chunk-cache-7") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded7(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed7 } }
-    sub.idb("chunk-cache-8") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded8(chunk_edit_mask_from_keys(keys)), _ => .ChunkEditsFailed8 } }
+    sub.idb("chunk-cache-0") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded0(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed0 } }
+    sub.idb("chunk-cache-1") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded1(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed1 } }
+    sub.idb("chunk-cache-2") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded2(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed2 } }
+    sub.idb("chunk-cache-3") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded3(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed3 } }
+    sub.idb("chunk-cache-4") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded4(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed4 } }
+    sub.idb("chunk-cache-5") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded5(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed5 } }
+    sub.idb("chunk-cache-6") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded6(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed6 } }
+    sub.idb("chunk-cache-7") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded7(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed7 } }
+    sub.idb("chunk-cache-8") { move result => match result { .Ok(.Keys(keys)) => .ChunkEditsLoaded8(chunk_edit_snapshot_from_keys(keys)), _ => .ChunkEditsFailed8 } }
     sub.idb("save") { move result =>
         match result {
             .Ok(.Ok) => .SaveResult(true),
@@ -1315,7 +1441,9 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                             let wx = s.x + col - 6u64
                             let wy = s.y + row - 6u64
                             if wx == s.x && wy == s.y {
-                                v.cls_text("span", "tile player", "◆")
+                                v.cls_text("span", "tile player", if chunk_window_has_campfire(s,wx,wy) { "♨" } else { "◆" })
+                            } else if chunk_window_has_campfire(s,wx,wy) {
+                                v.cls_text("span", "tile campfire", "♨")
                             } else {
                                 let mut kind = chunk_window_terrain(s, wx, wy)
                                 if chunk_window_tile_edited(s, wx, wy) { kind = 1u64 }
