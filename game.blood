@@ -759,7 +759,7 @@ priv fn step(mut s: State, dx: i64, dy: i64) {
         else { s.y }
     if s.chunk_load_pending || s.edit_check_pending || s.campfire_pending {
         s.message = "Wait for the current chunk or world-object record to finish."
-    } else if s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
+    } else if s.enemy_check_pending || s.enemy_record_pending {
         s.message = "Wait for the current manifestation record to finish."
     } else if walkable(terrain_at(nx, ny, s.seed + s.layer * 997u64)) {
         s.x = nx
@@ -924,7 +924,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "You need a camp or food to recover." }
         },
         .SwitchLayer => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
                 s.essence -= 3u64
@@ -1095,7 +1095,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Save => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
@@ -1119,7 +1119,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Load => {
-            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending {
+            if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending {
                 s.message = "Wait for the current world record to finish before loading a save."
             } else {
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
