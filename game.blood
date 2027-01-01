@@ -1042,6 +1042,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .Interact => {
             if s.npc_pending {
                 s.message = "The conversation record is still being saved."
+            } else if s.settlement_pending {
+                s.message = "The settlement visit record is still being saved."
             } else if s.wildlife_pending {
                 s.message = "The wildlife observation is still being saved."
             } else if wildlife_at(s.x,s.y,s.seed,s.layer) {
