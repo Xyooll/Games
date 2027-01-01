@@ -95,6 +95,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.enemy_hp = 0u64
             s.chunk_window_loaded = false
             s.message = "A new world unfolds."
+            request_chunk_edits(mut s, mut cmds)
             }
         },
         .Gather => {
@@ -264,6 +265,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 s.world_edits = 0u64
                 s.enemy_hp = 0u64
                 s.message = "The principles realign. You cross into another layer."
+                request_chunk_edits(mut s, mut cmds)
             } else { s.message = "Discover three Echo traces before crossing layers." }
         },
         .Journal => {
@@ -767,8 +769,10 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.echo_check_pending = false
             s.enemy_hp = 0u64
             s.chunk_load_pending = false
+            s.chunk_window_pending = 0u64
             s.chunk_window_loaded = false
             s.message = "Saved expedition restored."
+            request_chunk_edits(mut s, mut cmds)
         },
     }
 }
