@@ -1,0 +1,41 @@
+# System Status — The First Expanse
+
+This page is an implementation inventory, not a promise that the complete game is finished.
+
+## Implemented foundations
+
+| System | Current implementation |
+|---|---|
+| World generation | Deterministic multi-scale elevation, moisture, temperature, six biome families, region and terrain classification |
+| World bounds | 4096 × 4096 tile coordinate space; 16 × 16 tiles per chunk |
+| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse |
+| Resource persistence | Atomic per-tile and chunk-local records; lazy migration of older harvest records |
+| Hostile persistence | Coordinate-stable defeated-manifestation records |
+| Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
+| Storehouses | Deterministic walkable sites; persistent wood/stone/food inventory; transactional deposit/withdraw |
+| Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, field-observation records |
+| Travelers | Deterministic biome-derived travelers, local deterministic routes, stable home identity, persistent three-stage dialogue |
+| Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
+| World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase |
+| Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier |
+| Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, keyboard and touch controls |
+| Local saves | Browser-local save/restore with legacy clock migration |
+
+## Incomplete systems
+
+| System | Remaining work |
+|---|---|
+| Terrain/world | Seamless blended terrain transitions; complete hybrid generation and streaming validation |
+| Chunk lifecycle | Runtime/performance benchmarking and browser stress testing |
+| Ecology | Feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation |
+| NPC simulation | Schedules, needs, factions, branching quests, companions and settlement relationships |
+| Settlements | Population, ownership, construction, production, faction control and evolution |
+| Time and weather | Continuous or autonomous simulation, lighting, sky transitions, weather visuals and movement effects |
+| Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
+| Dimensional layers | Full content and distinct gameplay across all five layers |
+| Audio/accessibility | Sound, accessibility review and comprehensive mobile usability |
+| Quality assurance | Automated execution, browser runtime testing, save recovery testing and performance profiling |
+
+## Scope discipline
+
+The lists above describe current implementation and known gaps. They do not authorize new game mechanics. Unresolved mythology and design decisions remain in [the World Codex](../WORLD.md) as open questions until explicitly approved.
