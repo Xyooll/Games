@@ -1,8 +1,8 @@
 Package {
     name: "the_first_expanse"
     src: "."
-    entry: "game.bw_call"
-    caps: []
+    entry: "site.main"
+    caps: [.Fs, .Stdio, .Env]
     test_caps: []
     ffi: Ffi { symbols: ["bw_call"] }
     deps: [
@@ -12,6 +12,15 @@ Package {
                 url: "https://github.com/anomalyco/blood-web.git"
                 rev: "6584f92cfdea503d8c436a8d6c6c21040738aab4"
                 path: "pkg/web"
+            }
+        }
+        Dep {
+            name: "web.build"
+            caps: [.Fs, .Stdio]
+            source: .Git {
+                url: "https://github.com/anomalyco/blood-web.git"
+                rev: "6584f92cfdea503d8c436a8d6c6c21040738aab4"
+                path: "pkg/web/build"
             }
         }
     ]
