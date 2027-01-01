@@ -148,6 +148,23 @@ pub fn chunk_tile_index(x: u64, y: u64) -> u64 {
     chunk_local_y(y) * 16u64 + chunk_local_x(x)
 }
 
+/// Convert a chunk-local tile slot back to its world-space X coordinate.
+pub fn chunk_tile_world_x(cx: u64, slot: u64) -> u64 {
+    cx * 16u64 + slot % 16u64
+}
+
+/// Convert a chunk-local tile slot back to its world-space Y coordinate.
+pub fn chunk_tile_world_y(cy: u64, slot: u64) -> u64 {
+    cy * 16u64 + slot / 16u64
+}
+
+/// Deterministically generate one tile from a chunk-local row-major slot.
+/// Invalid slots return water rather than sampling outside the chunk.
+pub fn chunk_tile_at(cx: u64, cy: u64, slot: u64, seed: u64, layer: u64) -> u64 {
+    if slot >= 256u64 { 0u64 }
+    else { terrain_at(chunk_tile_world_x(cx, slot), chunk_tile_world_y(cy, slot), seed + layer * 997u64) }
+}
+
 /// Prefix for persisted edits belonging to one chunk. This makes chunk-local
 /// edit snapshots retrievable without scanning the entire world layer.
 pub fn chunk_edit_prefix(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
