@@ -712,3 +712,44 @@ test "wildlife roaming resolves a stable persistent home identity" {
     assert found
 }
 
+
+
+// ============================================================================
+// REST LOCATION AND ASYNC STATE GUARDS
+// ============================================================================
+test "full camp rest requires a loaded campfire at the player coordinate" {
+    let mut s = State {
+        x: 40u64,
+        y: 40u64,
+        seed: 1u64,
+        layer: 0u64,
+        chunk_window_loaded: true,
+        chunk_window_seed: 1u64,
+        chunk_window_layer: 0u64,
+        chunk_window_x: 2u64,
+        chunk_window_y: 2u64,
+        chunk_window_4: ChunkCacheEntry {
+            campfires: chunk_mask_add_slot(ChunkEditMask {}, 136u64)
+        }
+    }
+    assert can_rest_at_camp(s)
+    s.x = 41u64
+    assert !can_rest_at_camp(s)
+    s.x = 40u64
+    s.chunk_window_loaded = false
+    assert !can_rest_at_camp(s)
+}
+
+test "camp rest cannot be inferred from a global campfire count" {
+    let s = State {
+        x: 40u64,
+        y: 40u64,
+        campfires: 3u64,
+        chunk_window_loaded: true,
+        chunk_window_seed: 1u64,
+        chunk_window_layer: 0u64,
+        chunk_window_x: 2u64,
+        chunk_window_y: 2u64
+    }
+    assert !can_rest_at_camp(s)
+}
