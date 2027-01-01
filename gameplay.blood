@@ -8,6 +8,37 @@ priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
 
+@derive(Copy, Eq, Show, Default)
+priv struct LayerArrival {
+    x: u64 = 40u64
+    y: u64 = 40u64
+    found: bool = false
+}
+
+/// Find the closest walkable tile in the destination layer. The bounded
+/// search preserves the crossing location when possible and avoids trapping
+/// the player on water or impassable terrain after a layer transition.
+priv fn nearest_walkable_layer_arrival(x: u64, y: u64, seed: u64, layer: u64) -> LayerArrival {
+    let min_x = if x > 14u64 { x - 8u64 } else { 6u64 }
+    let min_y = if y > 14u64 { y - 8u64 } else { 6u64 }
+    let max_x = if x < 4087u64 { x + 8u64 } else { 4095u64 }
+    let max_y = if y < 4087u64 { y + 8u64 } else { 4095u64 }
+    let mut best = LayerArrival {}
+    let mut best_distance = 8192u64
+    for candidate_x in min_x..(max_x + 1u64) {
+        for candidate_y in min_y..(max_y + 1u64) {
+            let dx = if candidate_x > x { candidate_x - x } else { x - candidate_x }
+            let dy = if candidate_y > y { candidate_y - y } else { y - candidate_y }
+            let distance = dx + dy
+            if distance < best_distance && walkable(terrain_at(candidate_x,candidate_y,seed+layer*997u64)) {
+                best = LayerArrival { x:candidate_x, y:candidate_y, found:true }
+                best_distance = distance
+            }
+        }
+    }
+    best
+}
+
 /// A full rest is available only while standing on a persisted campfire.
 /// The active chunk snapshot is authoritative for nearby placed structures.
 priv fn can_rest_at_camp(s: State) -> bool {
@@ -257,15 +288,23 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending {
                 s.message = "Wait for the current world record before changing layers."
             } else if s.essence >= 3u64 {
-                s.essence -= 3u64
-                s.layer = (s.layer + 1u64) % 5u64
-                s.container_open = false
-                s.container_key = ""
-                s.chunk_window_loaded = false
-                s.world_edits = 0u64
-                s.enemy_hp = 0u64
-                s.message = "The principles realign. You cross into another layer."
-                request_chunk_edits(mut s, mut cmds)
+                let next_layer = (s.layer + 1u64) % 5u64
+                let arrival = nearest_walkable_layer_arrival(s.x,s.y,s.seed,next_layer)
+                if arrival.found {
+                    s.essence -= 3u64
+                    s.layer = next_layer
+                    s.x = arrival.x
+                    s.y = arrival.y
+                    s.container_open = false
+                    s.container_key = ""
+                    s.chunk_window_loaded = false
+                    s.world_edits = 0u64
+                    s.enemy_hp = 0u64
+                    s.message = "The principles realign. You cross into another layer."
+                    request_chunk_edits(mut s, mut cmds)
+                } else {
+                    s.message = "No stable crossing is nearby. Seek a more stable threshold."
+                }
             } else { s.message = "Discover three Echo traces before crossing layers." }
         },
         .Journal => {
