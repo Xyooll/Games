@@ -33,7 +33,7 @@ This page is an implementation inventory, not a promise that the complete game i
 |---|---|
 | Terrain/world | Seamless blended terrain transitions; complete hybrid generation and streaming validation |
 | Chunk lifecycle | Runtime/performance benchmarking and browser stress testing |
-| Ecology | Daily activity cycles now distinguish species behavior in the world view; feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation remain |
+| Ecology | Species-specific daily activity cycles now govern local roaming and active/resting tile presentation; feeding, herding, breeding, hunting, territory, population lifecycle and off-screen simulation remain |
 | NPC simulation | Schedules, needs, factions, branching quests, companions and settlement relationships |
 | Settlements | Population, ownership, construction, production, faction control and evolution |
 | Time and weather | Continuous or autonomous simulation, sky transitions and weather-driven movement effects; movement-driven day phases now tint the map and deterministic weather adds fog/rain/storm presentation treatments |
