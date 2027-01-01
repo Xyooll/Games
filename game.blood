@@ -122,35 +122,96 @@ pub fn sanitize_save(mut data: SaveData) -> SaveData {
     data
 }
 
-pub fn region_at(x: u64, y: u64, seed: u64) -> u64 {
-    let rx = x / 32u64
-    let ry = y / 32u64
-    (rx * 31u64 + ry * 17u64 + seed * 13u64 + rx * ry * 7u64) % 6u64
+/// Quintic-free smooth interpolation over a 0..64 lattice interval.
+priv fn smooth_step(t: u64) -> u64 {
+    t * t * (192u64 - 2u64 * t) / 4096u64
 }
 
+priv fn lerp64(a: u64, b: u64, t: u64) -> u64 {
+    (a * (64u64 - t) + b * t) / 64u64
+}
+
+/// Stable bounded lattice value. Inputs are deliberately reduced before
+/// multiplication so generated fields remain within safe integer ranges.
+priv fn lattice_value(gx: u64, gy: u64, seed: u64, salt: u64) -> u64 {
+    let s = seed % 65521u64
+    (gx * 73856093u64 + gy * 19349663u64 + s * 83492791u64
+        + salt * 2654435761u64 + gx * gy * 97u64) % 1001u64
+}
+
+/// Smooth deterministic value noise. World coordinates, not chunk-local
+/// coordinates, are sampled so neighboring chunks share identical borders.
+priv fn value_noise(x: u64, y: u64, seed: u64, scale: u64, salt: u64) -> u64 {
+    let gx = x / scale
+    let gy = y / scale
+    let tx = smooth_step((x % scale) * 64u64 / scale)
+    let ty = smooth_step((y % scale) * 64u64 / scale)
+    let a = lattice_value(gx, gy, seed, salt)
+    let b = lattice_value(gx + 1u64, gy, seed, salt)
+    let c = lattice_value(gx, gy + 1u64, seed, salt)
+    let d = lattice_value(gx + 1u64, gy + 1u64, seed, salt)
+    let top = lerp64(a, b, tx)
+    let bottom = lerp64(c, d, tx)
+    lerp64(top, bottom, ty)
+}
+
+priv fn blended_field(x: u64, y: u64, seed: u64, salt: u64) -> u64 {
+    let broad = value_noise(x, y, seed, 128u64, salt)
+    let medium = value_noise(x, y, seed, 64u64, salt + 17u64)
+    let detail = value_noise(x, y, seed, 32u64, salt + 41u64)
+    (broad * 5u64 + medium * 3u64 + detail * 2u64) / 10u64
+}
+
+pub fn elevation_at(x: u64, y: u64, seed: u64) -> u64 {
+    blended_field(x, y, seed, 11u64)
+}
+
+pub fn moisture_at(x: u64, y: u64, seed: u64) -> u64 {
+    blended_field(x, y, seed, 101u64)
+}
+
+pub fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
+    let latitude = if y > 2048u64 { y - 2048u64 } else { 2048u64 - y }
+    let base = 1000u64 - latitude / 4u64
+    let variation = blended_field(x, y, seed, 211u64)
+    (base * 3u64 + variation) / 4u64
+}
+
+/// Biome identity is derived from continuous elevation, moisture and
+/// temperature fields rather than assigning a biome to a coarse grid cell.
+/// 0 grassland, 1 forest, 2 highlands, 3 wetland, 4 desert, 5 tundra.
 pub fn biome_at(x: u64, y: u64, seed: u64) -> u64 {
-    region_at(x, y, seed)
+    let elevation = elevation_at(x, y, seed)
+    let moisture = moisture_at(x, y, seed)
+    let temperature = temperature_at(x, y, seed)
+    if temperature < 260u64 { 5u64 }
+    else if elevation > 720u64 { 2u64 }
+    else if moisture > 720u64 && elevation < 560u64 { 3u64 }
+    else if temperature > 700u64 && moisture < 330u64 { 4u64 }
+    else if moisture > 570u64 { 1u64 }
+    else { 0u64 }
 }
 
+pub fn region_at(x: u64, y: u64, seed: u64) -> u64 {
+    biome_at(x, y, seed)
+}
+
+/// Tile classes: 0 water, 1 open ground, 2 forest, 3 stone, 4 Echo.
 pub fn terrain_at(x: u64, y: u64, seed: u64) -> u64 {
-    let region = region_at(x, y, seed)
-    let n = (x * 73u64 + y * 151u64 + seed * 19u64 + x * y * 3u64 + region * 11u64) % 97u64
-    if (x * 19u64 + y * 29u64 + seed * 37u64) % 89u64 == 0u64 { 4u64 }
-    else if region == 0u64 {
-        if n < 10u64 { 0u64 } else if n < 52u64 { 1u64 } else if n < 82u64 { 2u64 } else { 3u64 }
-    } else if region == 1u64 {
-        if n < 8u64 { 0u64 } else if n < 30u64 { 1u64 } else if n < 83u64 { 2u64 } else { 3u64 }
-    } else if region == 2u64 {
-        if n < 8u64 { 0u64 } else if n < 37u64 { 1u64 } else if n < 52u64 { 2u64 } else { 3u64 }
-    } else if region == 3u64 {
-        if n < 31u64 { 0u64 } else if n < 72u64 { 1u64 } else if n < 88u64 { 2u64 } else { 3u64 }
-    } else if region == 4u64 {
-        if n < 4u64 { 0u64 } else if n < 76u64 { 1u64 } else if n < 82u64 { 2u64 } else { 3u64 }
-    } else {
-        if n < 24u64 { 0u64 } else if n < 55u64 { 1u64 } else if n < 60u64 { 2u64 } else { 3u64 }
-    }
+    let elevation = elevation_at(x, y, seed)
+    let moisture = moisture_at(x, y, seed)
+    let biome = biome_at(x, y, seed)
+    let local = (x * 73u64 + y * 151u64 + (seed % 65521u64) * 19u64
+        + x * y * 3u64 + biome * 11u64) % 100u64
+    let echo = (x * 19u64 + y * 29u64 + (seed % 65521u64) * 37u64) % 211u64
+    if echo == 0u64 { 4u64 }
+    else if elevation < 190u64 && moisture > 420u64 { 0u64 }
+    else if elevation > 790u64 || (elevation > 650u64 && local < 38u64) { 3u64 }
+    else if biome == 1u64 && local < 66u64 { 2u64 }
+    else if biome == 3u64 && local < 28u64 { 2u64 }
+    else if biome == 4u64 && local < 8u64 { 3u64 }
+    else { 1u64 }
 }
-
 priv fn walkable(kind: u64) -> bool {
     kind == 1u64 || kind == 4u64
 }
