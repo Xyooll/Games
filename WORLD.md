@@ -49,6 +49,25 @@ Related discoveries should link to one another. A single source should not autom
 
 The first prototype uses Echo tiles as a simple discovery signal. This is a temporary gameplay placeholder, not a complete representation of the Echo principle.
 
+### Procedural geography
+
+- Base geography is sampled from deterministic, multi-scale elevation, moisture and temperature fields.
+- Six biome families are classified from those fields: grassland, forest, highlands, wetlands, desert and tundra.
+- Terrain samples use global world coordinates so chunk partitioning does not alter the generated result.
+- The current world bounds are 4096 × 4096 tiles, partitioned into 16 × 16 tile chunks.
+
+### Chunk and modification architecture
+
+- Chunk identity, local tile indexing, world bounds and a bounded 3 × 3 active-neighborhood selector are implemented as deterministic helpers.
+- Resource harvesting writes an exact world/ layer/ coordinate edit record to IndexedDB before granting the resource.
+- A previously recorded resource edit prevents that resource from being harvested again in the same world and layer.
+- Echo discoveries are stored independently using exact world, layer and coordinate keys.
+- The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler.
+- Persisted resource edits currently enforce harvesting state, but the renderer does not yet overlay depleted tiles when drawing the map.
+- Structures, containers, defeated entities and other world changes do not yet have their own persistence models.
+
+These are implementation milestones, not claims that the complete open-world simulation is finished.
+
 ## Open questions — not approved canon
 
 - The identity, origin and purpose of the player.
