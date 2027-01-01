@@ -18,7 +18,7 @@ A standalone, browser-based 2D top-down open-world adventure. The game simulatio
 - Campfires persist at exact world/layer/tile coordinates. Duplicate placement is rejected, and materials are deducted only after the IndexedDB write succeeds.
 - Sparse deterministic storehouses appear on walkable terrain. Their wood, stone and food inventories persist in IndexedDB, with transactional deposit-all and withdraw-all operations.
 - Deterministic wildlife sites use biome-sensitive species identities. Field observations persist by world seed, layer and coordinate; animals now roam locally on species-paced paths driven by a saved world clock.
-- Biome-derived travelers have persistent coordinate identities and three-stage conversations stored in IndexedDB.
+- Biome-derived travelers roam on deterministic local routes; conversation records remain tied to each traveler's stable home identity and three-stage dialogue persists in IndexedDB.
 - Rare biome-named settlement waystations have persistent visit stages and three-stage environmental dialogue stored in IndexedDB.
 - Each successful movement advances the world clock; 24 ticks advance one day, and resting advances to the next day boundary. The clock is appended to the save format so older saves remain readable.
 - Gathering, resource inventory, camp crafting and recovery.
