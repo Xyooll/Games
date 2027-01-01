@@ -16,6 +16,9 @@ pub struct State {
     pub essence: u64 = 0u64
     pub echo_check_pending: bool = false
     pub pending_echo_key: str = ""
+    pub edit_check_pending: bool = false
+    pub pending_edit_key: str = ""
+    pub pending_resource: u64 = 0u64
     pub wood: u64 = 0u64
     pub stone: u64 = 0u64
     pub food: u64 = 0u64
@@ -70,6 +73,9 @@ pub enum Msg {
     EchoCheckResult(bool)
     EchoRecordResult(bool)
     EchoCheckFailed
+    EditCheckResult(bool)
+    EditRecordResult(bool)
+    EditCheckFailed
 }
 
 /// World coordinates are addressed through deterministic 16×16 chunks.
@@ -285,7 +291,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         .East => step(mut s, 1i64, 0i64),
         .West => step(mut s, -1i64, 0i64),
         .NewWorld => {
-            if s.echo_check_pending {
+            if s.echo_check_pending || s.edit_check_pending {
                 s.message = "Wait for the current Echo record to finish before changing worlds."
             } else {
             s.seed += 1u64
@@ -309,20 +315,40 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Gather => {
-            let seed = s.seed + s.layer * 997u64
-            let n = terrain_at(s.x, s.y - 1u64, seed)
-            let e = terrain_at(s.x + 1u64, s.y, seed)
-            let so = terrain_at(s.x, s.y + 1u64, seed)
-            let w = terrain_at(s.x - 1u64, s.y, seed)
-            if n == 2u64 || e == 2u64 || so == 2u64 || w == 2u64 {
-                s.wood += 1u64
-                s.message = "You gather wood from nearby growth."
-            } else if n == 3u64 || e == 3u64 || so == 3u64 || w == 3u64 {
-                s.stone += 1u64
-                s.message = "You collect workable stone."
+            if s.edit_check_pending {
+                s.message = "A world resource is already being checked."
             } else {
-                s.food += 1u64
-                s.message = "You forage for provisions."
+                let seed = s.seed + s.layer * 997u64
+                let north = terrain_at(s.x, s.y - 1u64, seed)
+                let east = terrain_at(s.x + 1u64, s.y, seed)
+                let south = terrain_at(s.x, s.y + 1u64, seed)
+                let west = terrain_at(s.x - 1u64, s.y, seed)
+                let mut tx = s.x
+                let mut ty = s.y
+                let mut resource = 0u64
+                if north == 2u64 || north == 3u64 {
+                    ty = s.y - 1u64
+                    resource = north
+                } else if east == 2u64 || east == 3u64 {
+                    tx = s.x + 1u64
+                    resource = east
+                } else if south == 2u64 || south == 3u64 {
+                    ty = s.y + 1u64
+                    resource = south
+                } else if west == 2u64 || west == 3u64 {
+                    tx = s.x - 1u64
+                    resource = west
+                }
+                if resource == 2u64 || resource == 3u64 {
+                    s.pending_edit_key = world_edit_key(s.seed, s.layer, tx, ty)
+                    s.pending_resource = resource
+                    s.edit_check_pending = true
+                    cmds.idb_get("edit-check", "the-first-expanse", s.pending_edit_key)
+                    s.message = "Checking whether this resource has already been harvested..."
+                } else {
+                    s.food += 1u64
+                    s.message = "You forage for provisions."
+                }
             }
         },
         .Attack => {
@@ -395,8 +421,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .Journal => { s.journal_open = !s.journal_open },
         .Save => {
-            if s.echo_check_pending {
-                s.message = "Wait for the current Echo record to finish before saving."
+            if s.echo_check_pending || s.edit_check_pending {
+                s.message = "Wait for the current world record to finish before saving."
             } else {
             let w = web.WireOut.new()
             w.u64(s.x)
@@ -419,8 +445,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             }
         },
         .Load => {
-            if s.echo_check_pending {
-                s.message = "Wait for the current Echo record to finish before loading a save."
+            if s.echo_check_pending || s.edit_check_pending {
+                s.message = "Wait for the current world record to finish before loading a save."
             } else {
                 cmds.idb_get("load", "the-first-expanse", "slot-1")
                 s.message = "Loading saved expedition..."
@@ -454,6 +480,41 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.echo_check_pending = false
             s.pending_echo_key = ""
             s.message = "The Echo record could not be checked. Storage may be unavailable."
+        },
+        .EditCheckResult(found) => {
+            if found {
+                s.edit_check_pending = false
+                s.pending_edit_key = ""
+                s.pending_resource = 0u64
+                s.message = "That resource has already been harvested in this world."
+            } else {
+                let w = web.WireOut.new()
+                w.u64(s.pending_resource)
+                cmds.idb_put("edit-record", "the-first-expanse", s.pending_edit_key, w.into_vec())
+                s.message = "Recording the resource change..."
+            }
+        },
+        .EditRecordResult(ok) => {
+            s.edit_check_pending = false
+            s.pending_edit_key = ""
+            if ok {
+                if s.pending_resource == 2u64 {
+                    s.wood += 1u64
+                    s.message = "You harvest wood. This resource remains depleted when you return."
+                } else if s.pending_resource == 3u64 {
+                    s.stone += 1u64
+                    s.message = "You collect stone. This deposit remains depleted when you return."
+                }
+            } else {
+                s.message = "The world change could not be saved; no resource was awarded."
+            }
+            s.pending_resource = 0u64
+        },
+        .EditCheckFailed => {
+            s.edit_check_pending = false
+            s.pending_edit_key = ""
+            s.pending_resource = 0u64
+            s.message = "Resource history could not be checked. Storage may be unavailable."
         },
         .SaveResult(ok) => {
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
@@ -523,6 +584,19 @@ pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
         match result {
             .Ok(.Ok) => .EchoRecordResult(true),
             _ => .EchoRecordResult(false),
+        }
+    }
+    sub.idb("edit-check") { move result =>
+        match result {
+            .Ok(.Value(.Some(_))) => .EditCheckResult(true),
+            .Ok(.Value(.None)) => .EditCheckResult(false),
+            _ => .EditCheckFailed,
+        }
+    }
+    sub.idb("edit-record") { move result =>
+        match result {
+            .Ok(.Ok) => .EditRecordResult(true),
+            _ => .EditRecordResult(false),
         }
     }
     sub.idb("save") { move result =>
