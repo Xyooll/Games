@@ -172,7 +172,7 @@ pub fn moisture_at(x: u64, y: u64, seed: u64) -> u64 {
 
 pub fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
     let latitude = if y > 2048u64 { y - 2048u64 } else { 2048u64 - y }
-    let base = 1000u64 - latitude / 4u64
+    let base = 1000u64 - latitude / 2u64
     let variation = blended_field(x, y, seed, 211u64)
     (base * 3u64 + variation) / 4u64
 }
