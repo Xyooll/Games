@@ -62,7 +62,7 @@ The first prototype uses Echo tiles as a simple discovery signal. This is a temp
 - Resource harvesting writes an exact world/ layer/ coordinate edit record to IndexedDB before granting the resource.
 - A previously recorded resource edit prevents that resource from being harvested again in the same world and layer.
 - Echo discoveries are stored independently using exact world, layer and coordinate keys.
-- The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler.
+- The active-neighborhood selector is not yet a complete chunk cache or streaming scheduler. The pinned `blood-web` IndexedDB API also exposes prefix key enumeration (`idb_keys`, capped at 4,096 results per request), which can support batched discovery of persisted edits; it is not yet wired into rendering.
 - Persisted resource edits currently enforce harvesting state, but the renderer does not yet overlay depleted tiles when drawing the map.
 - Structures, containers, defeated entities and other world changes do not yet have their own persistence models.
 
