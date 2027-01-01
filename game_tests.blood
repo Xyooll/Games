@@ -702,7 +702,7 @@ test "wildlife roaming resolves a stable persistent home identity" {
                         assert wildlife_position_y(hx,hy,43u64,2u64,tick)==py
                         assert hx==wildlife_home_x_at(px,py,43u64,2u64,tick)
                         assert hy==wildlife_home_y_at(px,py,43u64,2u64,tick)
-                        assert wildlife_record_key(43u64,2u64,hx,hy)==wildlife_record_key(43u64,2u64,x,y)
+                        assert wildlife_species_roaming_at(px,py,43u64,2u64,tick)==wildlife_species_at(hx,hy,43u64,2u64)
                         found=true
                     }
                 }
