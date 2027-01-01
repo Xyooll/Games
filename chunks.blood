@@ -95,7 +95,7 @@ priv fn chunk_tile_at(cx: u64, cy: u64, slot: u64, seed: u64, layer: u64) -> u64
 priv fn chunk_edit_mask_add(mask: u64, slot: u64) -> u64 {
     if slot >= 64u64 { mask }
     else {
-        let mut weight = 1u64
+        let weight = 1u64
         for _i in 0u64..slot { weight *= 2u64 }
         if (mask / weight) % 2u64 == 1u64 { mask } else { mask + weight }
     }
@@ -105,7 +105,7 @@ priv fn chunk_edit_mask_add(mask: u64, slot: u64) -> u64 {
 priv fn chunk_edit_mask_has(mask: u64, slot: u64) -> bool {
     if slot >= 64u64 { false }
     else {
-        let mut weight = 1u64
+        let weight = 1u64
         for _i in 0u64..slot { weight *= 2u64 }
         (mask / weight) % 2u64 == 1u64
     }
@@ -113,7 +113,7 @@ priv fn chunk_edit_mask_has(mask: u64, slot: u64) -> bool {
 
 /// Decode row-major slot suffixes returned by idb_keys into four compact words.
 priv fn chunk_edit_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
-    let mut mask = ChunkEditMask {}
+    let mask = ChunkEditMask {}
     for i in 0u64..keys.len() {
         let parts = keys[i].split(":")
         if parts.len() == 6u64 {
@@ -142,7 +142,7 @@ priv fn chunk_mask_has_slot(mask: ChunkEditMask, slot: u64) -> bool {
     else { false }
 }
 priv fn chunk_terrain_generate(cx: u64, cy: u64, seed: u64, layer: u64) -> ChunkTerrain {
-    let mut terrain = ChunkTerrain {}
+    let terrain = ChunkTerrain {}
     for slot in 0u64..256u64 {
         let kind = chunk_tile_at(cx,cy,slot,seed,layer)
         if kind == 0u64 { terrain.water = chunk_mask_add_slot(terrain.water,slot) }
@@ -193,7 +193,7 @@ priv fn container_site_at(x: u64, y: u64, seed: u64, layer: u64) -> bool {
 }
 
 priv fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
-    let mut mask = ChunkEditMask {}
+    let mask = ChunkEditMask {}
     for i in 0u64..keys.len() {
         let parts = keys[i].split(":")
         if parts.len() == 7u64 && parts[5] == "campfire" {
@@ -205,7 +205,7 @@ priv fn chunk_campfire_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
 }
 
 priv fn chunk_container_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
-    let mut mask = ChunkEditMask {}
+    let mask = ChunkEditMask {}
     for i in 0u64..keys.len() {
         let parts = keys[i].split(":")
         if parts.len() == 7u64 && parts[5] == "container" {
@@ -231,7 +231,7 @@ priv fn cache_chunk_edit(mut s: State, x: u64, y: u64) {
     if s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
         let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
         let slot = chunk_tile_index(x,y)
-        let mut entry = if index == 0u64 { s.chunk_window_0 } else if index == 1u64 { s.chunk_window_1 }
+        let entry = if index == 0u64 { s.chunk_window_0 } else if index == 1u64 { s.chunk_window_1 }
             else if index == 2u64 { s.chunk_window_2 } else if index == 3u64 { s.chunk_window_3 }
             else if index == 4u64 { s.chunk_window_4 } else if index == 5u64 { s.chunk_window_5 }
             else if index == 6u64 { s.chunk_window_6 } else if index == 7u64 { s.chunk_window_7 }
