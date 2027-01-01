@@ -121,7 +121,7 @@ These are implementation milestones, not claims that the complete open-world sim
 - Wildlife sites are generated deterministically from world seed, layer, coordinates and biome.
 - Four provisional species names are assigned deterministically: Mossback grazer, Glasswing hare, Ashwood strider and Lumen fox.
 - Interacting on a wildlife site checks an IndexedDB record keyed by seed, layer and exact coordinates. New observations store the species identifier; revisiting an observed site does not create a duplicate.
-- The current implementation is an observation/discovery system, not yet a full animal simulation. Movement, herds, feeding, breeding, territory, hunting and respawn behavior remain future systems.
+- The initial observation/discovery system has been extended with deterministic local roaming. Herds, feeding, breeding, territory, hunting and off-screen population simulation remain future systems.
 
 
 ### Persistent NPC encounters
