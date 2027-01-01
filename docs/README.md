@@ -8,7 +8,7 @@ Project documentation for **The First Expanse**.
 
 ## Engineering
 
-- [Architecture](ARCHITECTURE.md) — current runtime shape, subsystem ownership, data flow, persistence boundaries, and safe modularization plan.
+- [Architecture](ARCHITECTURE.md) — current multi-file Blood architecture, namespace rules, subsystem ownership, data flow, and persistence boundaries.
 - [Development guide](DEVELOPMENT.md) — branch policy, build commands, verification requirements, and release gates.
 - [System status](SYSTEMS.md) — concise implementation inventory distinguishing implemented foundations from incomplete systems.
 
