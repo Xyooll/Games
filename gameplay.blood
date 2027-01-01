@@ -51,12 +51,19 @@ priv fn can_rest_at_camp(s: State) -> bool {
     chunk_window_has_campfire(s, s.x, s.y)
 }
 
+/// A single guard prevents overlapping world transactions from racing
+/// against one another or advancing a second persistent interaction.
+priv fn world_transaction_pending(s: State) -> bool {
+    s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending
+        || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending
+        || s.container_pending || s.wildlife_pending || s.npc_pending
+        || s.settlement_pending || io_pending(s)
+}
+
 /// Prevent time advancement while an operation that may change world state
 /// or persistence is unresolved.
 priv fn rest_is_blocked(s: State) -> bool {
-    s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending
-        || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending
-        || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s)
+    world_transaction_pending(s)
 }
 
 /// All persistent discovery and combat rewards use the same level threshold.
@@ -223,7 +230,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else { s.message = "No hostile presence is close enough to attack." }
         },
         .Interact => {
-            if io_pending(s) {
+            if world_transaction_pending(s) {
                 s.message = "Wait for the current save or load operation to finish."
             } else if s.npc_pending {
                 s.message = "The conversation record is still being saved."
