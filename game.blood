@@ -95,6 +95,36 @@ pub fn chunk_seed(x: u64, y: u64, seed: u64) -> u64 {
     seed * 1000003u64 + cx * 9176u64 + cy * 6113u64 + cx * cy * 131u64
 }
 
+/// A 3×3 active chunk window follows the player. The world contains
+/// 256×256 chunks at 16×16 tiles per chunk.
+pub fn chunk_is_in_world(cx: u64, cy: u64) -> bool {
+    cx < 256u64 && cy < 256u64
+}
+
+pub fn chunk_is_active(cx: u64, cy: u64, player_x: u64, player_y: u64) -> bool {
+    let center_x = chunk_x(player_x)
+    let center_y = chunk_y(player_y)
+    let dx = if cx > center_x { cx - center_x } else { center_x - cx }
+    let dy = if cy > center_y { cy - center_y } else { center_y - cy }
+    chunk_is_in_world(cx, cy) && dx <= 1u64 && dy <= 1u64
+}
+
+/// Stable per-world, per-layer chunk storage identity.
+pub fn chunk_record_key(seed: u64, layer: u64, cx: u64, cy: u64) -> str {
+    "${seed}:${layer}:chunk:${cx}:${cy}"
+}
+
+/// Stable per-tile edit identity. Edits are separate from generated terrain:
+/// generation supplies the base tile; persisted records override it.
+pub fn world_edit_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    "${seed}:${layer}:edit:${x}:${y}"
+}
+
+/// Row-major tile slot within a 16×16 chunk.
+pub fn chunk_tile_index(x: u64, y: u64) -> u64 {
+    chunk_local_y(y) * 16u64 + chunk_local_x(x)
+}
+
 /// Exact IndexedDB key for an Echo discovery. Coordinates are bounded to the
 /// playable world and are represented as separate decimal fields, avoiding
 /// the collisions of the former 64-bit discovery hash.
@@ -172,7 +202,9 @@ pub fn moisture_at(x: u64, y: u64, seed: u64) -> u64 {
 
 pub fn temperature_at(x: u64, y: u64, seed: u64) -> u64 {
     let latitude = if y > 2048u64 { y - 2048u64 } else { 2048u64 - y }
-    let base = 1000u64 - latitude / 2u64
+    // Clamp before subtraction: unsigned arithmetic must never wrap
+    // at the polar edges of the finite world.
+    let base = if latitude >= 2000u64 { 0u64 } else { 1000u64 - latitude / 2u64 }
     let variation = blended_field(x, y, seed, 211u64)
     (base * 3u64 + variation) / 4u64
 }
