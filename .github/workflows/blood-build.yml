@@ -1,7 +1,7 @@
 name: Blood browser build
 
 on:
-  # Manual only after the one-time validation run.
+  # Manual validation; deployment requires the explicit deploy input.
   workflow_dispatch:
     inputs:
       deploy:
