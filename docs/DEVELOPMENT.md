@@ -77,11 +77,15 @@ Release is not authorized merely because a build workflow exists. Before release
 - Save/load and legacy migration must be verified.
 - Known defects and incomplete systems must be documented.
 - The user must explicitly authorize the manual workflow, which also deploys GitHub Pages.
-## Latest validation attempt — 2027-01-01
+## Latest validation attempts — 2027-01-01 to 2027-01-02
 
-- GitHub Actions run: [53218926413](https://github.com/Xyooll/Games/actions/runs/53218926413).
-- Blood 0.0.30 installation and pinned dependency resolution succeeded.
-- `blood check` reached semantic checking and rejected eight definitions: seven mutable-argument convention mismatches and one invalid `Copy` derive on `State`, which owns string fields; it also found one missing argument in a traveler-energy regression test.
-- Corrective source commits remove `Copy` from `State`, mark mutable call arguments explicitly, pass all five arguments to `npc_energy_at`, and correct the save-normalization tests to pass mutable inputs.
-- These post-run corrections are committed but have not been compiler-verified. `blood test`, `blood lint`, WebAssembly generation and browser-site generation were skipped because `blood check` failed.
-- The temporary one-time push trigger and marker were removed after the run. The workflow is manual-only, with deployment disabled unless explicitly requested.
+- First run: [53216739210](https://github.com/Xyooll/Games/actions/runs/53216739210). Blood 0.0.30 installation and dependency resolution succeeded; parsing failed on outdated local-mutability syntax and unattached documentation comments.
+- Second run: [53218926413](https://github.com/Xyooll/Games/actions/runs/53218926413). Parsing passed and semantic checking found mutable-argument convention errors, an invalid `Copy` derive on `State`, and a missing argument in a traveler-energy regression test. Corrections were committed.
+- Third run: [53219900503](https://github.com/Xyooll/Games/actions/runs/53219900503). Blood 0.0.30 installation and pinned dependency resolution succeeded. `blood check` reported four remaining mutable-argument call-site diagnostics:
+  - `chunks.blood:240`: `entry.edits` passed to `chunk_mask_add_slot`.
+  - `game_tests.blood:764`: temporary `ChunkEditMask` passed to `chunk_mask_add_slot`.
+  - `gameplay.blood:792`: campfire mask passed to `chunk_mask_add_slot`.
+  - `gameplay.blood:820`: loaded `raw_data` passed to `sanitize_save`.
+- Corrective commits: `b376bd1` (`chunks.blood`), `be76ea6` (`game_tests.blood`), and `bca95f7` (`gameplay.blood`). Each now explicitly passes mutable arguments; the test creates a local mask before passing it mutably.
+- These latest corrections have not yet been compiler-verified. The run stopped at `blood check`; `blood test`, `blood lint`, WebAssembly generation and browser-site generation were skipped.
+- The temporary validation trigger and marker were removed after the run. The workflow is restored to manual-only, with deployment disabled unless explicitly requested.
