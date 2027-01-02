@@ -68,4 +68,4 @@ All seven game source files declare `namespace game`. There are no imports betwe
 
 The source has been partitioned into seven Blood files and all files declare the same namespace. The package source root remains `.`, so the existing package entry and test namespace are unchanged.
 
-The multi-file package has been compiler-checked, test-run, linted, built to WebAssembly, and smoke-tested in a local headless browser with toolchain 0.0.30. That verification does not authorize release.
+The multi-file package has been compiler-checked, test-run, linted, built to WebAssembly, and exercised in desktop and mobile headless-browser playthroughs with toolchain 0.0.30. On mount, the browser restores any existing save before play continues. That verification does not authorize release.

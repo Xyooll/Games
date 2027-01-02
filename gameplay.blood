@@ -478,6 +478,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.wildlife_species = 0u64
                     s.message = "The principles realign. You cross into another layer."
                     request_chunk_edits(mut s, mut cmds)
+                    persist_progress(mut s, mut cmds, 6u64, snapshot_save(s))
                 } else {
                     s.message = "No stable crossing is nearby. Seek a more stable threshold."
                 }
@@ -984,7 +985,11 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
         },
         .LoadMissing => {
             s.load_pending = false
-            s.message = "No saved expedition was found on this device."
+            if s.message == "Restoring any saved expedition..." {
+                s.message = "The Expanse awaits."
+            } else {
+                s.message = "No saved expedition was found on this device."
+            }
         },
         .LoadFailed => {
             s.load_pending = false

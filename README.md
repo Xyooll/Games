@@ -39,7 +39,7 @@ The regional terrain model is an intermediate implementation. The current 3×3 c
 
 ## Build direction
 
-The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic. Development work is isolated on `development/full-game`. GitHub Actions validates that branch on push and can also be started manually. Deployment remains a separate manual step and stays disabled unless explicitly authorized.
+The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic. Development work is isolated on `development/full-game`. GitHub Actions validates that branch on push and on pull requests into it. Deployment remains a separate manual step and stays disabled unless explicitly authorized.
 
 1. Install Blood using the official instructions: https://github.com/anomalyco/blood
 2. Install/select Blood `0.0.30`; the project manifest pins this version.
@@ -70,7 +70,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Development completion gate
 
-The current branch is not the finished game. Local verification on this branch covered `blood check`, `blood test`, `blood lint`, the WebAssembly build, static-site generation, and a headless desktop/mobile browser smoke test. Before release it still needs the remaining SYSTEMS.md gaps, including seamless terrain blending, fuller settlement and ecology simulation, broader quest/content systems, and owner-authorized release. Storehouse deposit/withdraw reload consistency, combat defeat persistence, and layer crossing were covered by automated tests and source-level write batching; they were not all re-exercised as a full browser playthrough.
+The current branch meets the MVP playable-loop and persistence checks recorded in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md). It is not released. Remaining SYSTEMS.md items such as seamless terrain blending, fuller settlement and ecology simulation, and broader quest/content systems stay out of this MVP pass. Release still needs the owner's explicit authorization.
 
 ## Mythology foundation
 

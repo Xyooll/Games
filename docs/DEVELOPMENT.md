@@ -6,7 +6,7 @@
 - Active development branch: `development/full-game`.
 - Keep unfinished development isolated from `main`.
 - Run GitHub Actions validation whenever needed to verify current development commits. Additional compiler, test, lint, WASM and browser-build runs are authorized without separate approval. Keep deployment disabled; release still requires explicit authorization.
-- The workflow in `.github/workflows/blood-build.yml` runs automatically on pushes to `development/full-game` and can also be started with `workflow_dispatch`. It validates and uploads a build artifact by default; deployment runs only when the manual `deploy` input is explicitly set to `true`.
+- The workflow in `.github/workflows/blood-build.yml` runs automatically on pushes to `development/full-game` and on pull requests into that branch. It checks out the commit under test, validates, and uploads a build artifact. Deployment runs only when a manual `workflow_dispatch` sets `deploy` to `true`.
 - Do not enable deployment until the game is complete and the user explicitly authorizes release. A validation-only run does not deploy.
 
 ## Toolchain

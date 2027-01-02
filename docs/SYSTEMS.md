@@ -25,7 +25,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
 | Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier; severe storms add one world tick to each successful movement step |
 | Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, eight-direction keyboard and touch controls |
-| Local saves | Browser-local save/restore with legacy clock migration; inventory-changing actions write the player slot in the same IndexedDB transaction as the world record; load distinguishes a missing save from a storage error |
+| Local saves | Browser-local save/restore with legacy clock migration; mount restores an existing save; inventory-changing actions write the player slot in the same IndexedDB transaction as the world record; load distinguishes a missing save from a storage error |
 
 ## Incomplete systems
 
@@ -40,7 +40,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
 | Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
 | Audio/accessibility | Sound, comprehensive mobile usability and full accessibility review; keyboard focus, reduced-motion and high-contrast CSS foundations are implemented |
-| Quality assurance | Local `blood check`/`test`/`lint`, WASM/site build, and desktop/mobile browser smoke tests have been run; storehouse reload, combat persistence, layer crossing, interrupted-save fault injection, and performance profiling still need a fuller browser pass |
+| Quality assurance | Local check/test/lint, WASM/site build, and desktop plus 390×844 touch playthroughs cover the MVP acceptance list in [ACCEPTANCE.md](ACCEPTANCE.md). Remaining QA is limited to out-of-scope systems and release authorization |
 
 ## Scope discipline
 

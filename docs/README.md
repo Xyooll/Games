@@ -11,6 +11,7 @@ Project documentation for **The First Expanse**.
 - [Architecture](ARCHITECTURE.md) — current multi-file Blood architecture, namespace rules, subsystem ownership, data flow, and persistence boundaries.
 - [Development guide](DEVELOPMENT.md) — branch policy, build commands, verification requirements, and release gates.
 - [System status](SYSTEMS.md) — concise implementation inventory distinguishing implemented foundations from incomplete systems.
+- [MVP acceptance evidence](ACCEPTANCE.md) — mapping of MVP acceptance tests to automated tests and browser playthroughs.
 
 ## Source of truth
 

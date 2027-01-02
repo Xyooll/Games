@@ -394,6 +394,9 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
 }
 
 priv fn on_mount(mut s: State, _env: web.Env, mut cmds: web.Cmds<Msg>) {
+    s.load_pending = true
+    cmds.idb_get("load", "the-first-expanse", "slot-1")
+    s.message = "Restoring any saved expedition..."
     request_chunk_edits(mut s, mut cmds)
 }
 
