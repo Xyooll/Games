@@ -29,10 +29,10 @@ All seven game source files declare `namespace game`. There are no imports betwe
 - **Core contracts:** `State`, `SaveData`, `Msg`, chunk snapshot and inventory data types.
 - **World generation:** seeded multi-scale fields and biome/terrain classification.
 - **Chunk system:** global-to-chunk coordinate mapping, active 3×3 cache, terrain bitplanes and persistent edit masks.
-- **Persistence:** save migration and IndexedDB record contracts, coordinated by gameplay handlers and chunk/entity helpers.
+- **Persistence:** save migration and IndexedDB record contracts, coordinated by gameplay handlers and chunk/entity helpers. Gameplay decides when a write may change inventory, discoveries, or progression.
 - **Entities:** stable world identities, deterministic fixtures, local movement and interaction records.
 - **Gameplay:** update orchestration, player movement, combat, crafting, gathering, rest, world transitions and asynchronous persistence guards.
-- **Presentation:** browser subscriptions, map/tile drawing, HUD and controls.
+- **Presentation:** browser subscriptions, map/tile drawing, HUD and controls. `presentation.blood` `listen` is the browser adapter that translates IndexedDB replies into messages; it does not own persistence policy.
 - **Browser build:** `site.blood` assembles the browser shell and mounts the Blood WebAssembly app.
 
 ## 4. Data flow
@@ -68,4 +68,4 @@ All seven game source files declare `namespace game`. There are no imports betwe
 
 The source has been partitioned into seven Blood files and all files declare the same namespace. The package source root remains `.`, so the existing package entry and test namespace are unchanged.
 
-The current environment did not have the pinned Blood compiler available. Therefore the new multi-file package has **not yet been compiler-checked or test-run**. The next required verification is `blood check`, `blood test`, `blood lint`, the WebAssembly build and a browser smoke test using toolchain 0.0.30. Do not call modularization runtime-verified until those checks have passed.
+The multi-file package has been compiler-checked, test-run, linted, built to WebAssembly, and exercised in desktop and mobile headless-browser playthroughs with toolchain 0.0.30. On mount, the browser restores any existing save before play continues. That verification does not authorize release.

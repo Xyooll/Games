@@ -8,15 +8,15 @@ This page is an implementation inventory, not a promise that the complete game i
 
 - **Shared progression:** Echo discoveries and hostile defeats award experience through the same threshold-based level-up function; each level increases maximum health and restores health.
 
-- **Discovery journal integrity:** The journal reports only the player's documented Echo count as confirmed evidence; pre-existing cosmological claims are no longer presented as player-confirmed facts. Its interpretation of Echo traces is explicitly labeled as theory.
+- **Discovery journal integrity:** The journal reports only the player's documented Echo count as confirmed evidence; pre-existing cosmological claims are no longer presented as player-confirmed facts. Its interpretation of Echo traces is explicitly labeled as theory. Confirmed, Theory, and Contradicted lines are kept separate. The Contradicted line currently records that no discovered evidence conflicts with a recorded interpretation; it does not settle open canon questions.
 
 | System | Current implementation |
 |---|---|
 | World generation | Deterministic multi-scale elevation, moisture, temperature, six biome families, region and terrain classification; smooth local detail field for spatially coherent terrain features |
 | World bounds | 4096 × 4096 tile coordinate space; 16 × 16 tiles per chunk |
-| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container masks, overlap reuse; failed ledger reads invalidate the incomplete window and remain eligible for retry in the same center chunk instead of being treated as empty data |
-| Resource persistence | Atomic per-tile and chunk-local records; lazy migration of older harvest records |
-| Hostile persistence | Coordinate-stable defeated-manifestation records |
+| Chunk cache | Player-centered 3 × 3 cache, compact terrain snapshots, edit/structure/container/defeated-manifestation masks, overlap reuse; failed ledger reads invalidate the incomplete window and remain eligible for retry in the same center chunk instead of being treated as empty data |
+| Resource persistence | Atomic per-tile and chunk-local records written together with the player save slot; lazy migration of older harvest records |
+| Hostile persistence | Coordinate-stable defeated-manifestation records, also indexed in the owning chunk ledger so defeated sites stay hidden after reload |
 | Campfires | Persistent typed structure records; duplicate prevention; write-before-deduct crafting |
 | Storehouses | Deterministic walkable sites; persistent wood/stone/food inventory; transactional deposit/withdraw |
 | Wildlife | Deterministic biome-sensitive sites, four provisional species, local deterministic movement, persistent observations keyed by paired resolved home coordinates, avoiding mixed identities when roaming paths overlap, and species-specific daily activity windows (day-active grazers/hares, dawn/dusk striders, nocturnal foxes) reflected in tile presentation. Wildlife shelters at its home site during severe storms. Legacy observations stored under encounter-coordinate keys remain in existing browser saves; new observations use stable identity. |
@@ -24,8 +24,8 @@ This page is an implementation inventory, not a promise that the complete game i
 | Settlement waystations | Deterministic anchors and persistent three-stage visit progression |
 | World clock | Movement-driven saved ticks, 24 ticks per day, dawn/morning/day/dusk/night HUD phase; full-day camp rest requires standing on a persisted campfire and is blocked during pending storage operations |
 | Weather | Deterministic clear, wind, fog, rain and storm states; fog/storm hostile modifier; severe storms add one world tick to each successful movement step |
-| Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, keyboard and touch controls |
-| Local saves | Browser-local save/restore with legacy clock migration |
+| Browser shell | Blood WebAssembly island, responsive HTML/CSS presentation, eight-direction keyboard and touch controls |
+| Local saves | Browser-local save/restore with legacy clock migration; mount restores an existing save; inventory-changing actions write the player slot in the same IndexedDB transaction as the world record; load distinguishes a missing save from a storage error |
 
 ## Incomplete systems
 
@@ -40,7 +40,7 @@ This page is an implementation inventory, not a promise that the complete game i
 | Gameplay | Full quest/discovery content, broader crafting/equipment/abilities, balance and progression |
 | Dimensional layers | Full content and distinct gameplay across all five layers; transitions now search for a nearby walkable arrival tile in the destination layer |
 | Audio/accessibility | Sound, comprehensive mobile usability and full accessibility review; keyboard focus, reduced-motion and high-contrast CSS foundations are implemented |
-| Quality assurance | Automated execution, browser runtime testing, save recovery testing and performance profiling |
+| Quality assurance | Local check/test/lint, WASM/site build, and desktop plus 390×844 touch playthroughs cover the MVP acceptance list in [ACCEPTANCE.md](ACCEPTANCE.md). Remaining QA is limited to out-of-scope systems and release authorization |
 
 ## Scope discipline
 

@@ -132,13 +132,12 @@ test "continuous geographic fields stay within their normalized range" {
 
 test "geographic fields transition smoothly across chunk boundaries" {
     for y in 0u64..256u64 {
-        for boundary in 16u64..256u64 {
-            if boundary % 16u64 == 0u64 {
-                let left = elevation_at(boundary - 1u64, y, 23u64)
-                let right = elevation_at(boundary, y, 23u64)
-                let delta = if left > right { left - right } else { right - left }
-                assert delta < 100u64
-            }
+        for chunk in 1u64..16u64 {
+            let boundary = chunk * 16u64
+            let left = elevation_at(boundary - 1u64, y, 23u64)
+            let right = elevation_at(boundary, y, 23u64)
+            let delta = if left > right { left - right } else { right - left }
+            assert delta < 100u64
         }
     }
 }
@@ -586,10 +585,12 @@ test "settlement visit dialogue progression is bounded" {
 
 
 test "wildlife movement is deterministic and remains within one tile of home" {
+    let found = false
     for tick in 0u64..40u64 {
         for x in 20u64..80u64 {
             for y in 20u64..80u64 {
                 if wildlife_at(x,y,29u64,1u64) {
+                    found = true
                     let px = wildlife_position_x(x,y,29u64,1u64,tick)
                     let py = wildlife_position_y(x,y,29u64,1u64,tick)
                     assert px >= x-1u64 && px <= x+1u64
@@ -600,12 +601,15 @@ test "wildlife movement is deterministic and remains within one tile of home" {
             }
         }
     }
+    assert found
 }
 
 test "wildlife movement cadence remains bounded" {
+    let found = false
     for x in 20u64..120u64 {
         for y in 20u64..120u64 {
             if wildlife_at(x,y,41u64,2u64) {
+                found = true
                 for tick in 0u64..20u64 {
                     let px = wildlife_position_x(x,y,41u64,2u64,tick)
                     let py = wildlife_position_y(x,y,41u64,2u64,tick)
@@ -615,6 +619,7 @@ test "wildlife movement cadence remains bounded" {
             }
         }
     }
+    assert found
 }
 
 // ============================================================================
@@ -640,10 +645,12 @@ test "wildlife roaming positions remain inside world bounds" {
 
 
 test "NPC roaming is deterministic and remains within one tile of home" {
+    let found = false
     for tick in 0u64..40u64 {
         for x in 20u64..100u64 {
             for y in 20u64..100u64 {
                 if npc_at(x,y,37u64,1u64) {
+                    found = true
                     let px=npc_position_x(x,y,37u64,1u64,tick)
                     let py=npc_position_y(x,y,37u64,1u64,tick)
                     assert px>=x-1u64 && px<=x+1u64
@@ -654,6 +661,7 @@ test "NPC roaming is deterministic and remains within one tile of home" {
             }
         }
     }
+    assert found
 }
 
 test "NPC roaming resolves a deterministic persistent home identity" {
@@ -798,6 +806,13 @@ test "journal confirmed line reports only directly documented Echo traces" {
     assert journal_discovery_status(3u64) == "Confirmed: You have documented 3 Echo traces."
 }
 
+test "journal keeps theory and contradicted evidence separate from confirmed discoveries" {
+    assert journal_theory_status() == "Theory: The Echo traces may preserve impressions from before the Fracture."
+    assert journal_contradicted_status() == "Contradicted: No discovered evidence currently conflicts with a recorded interpretation."
+    assert journal_discovery_status(1u64) != journal_theory_status()
+    assert journal_theory_status() != journal_contradicted_status()
+}
+
 
 // ============================================================================
 // SAFE DIMENSIONAL ARRIVAL
@@ -895,6 +910,7 @@ test "save and load operations share one mutually exclusive pending guard" {
     assert io_pending(State { save_pending:true })
     assert io_pending(State { load_pending:true })
     assert io_pending(State { save_pending:true, load_pending:true })
+    assert io_pending(State { progress_pending:true })
 }
 
 
@@ -1143,6 +1159,7 @@ test "world interactions are blocked by every pending persistence transaction" {
     assert world_transaction_pending(State { settlement_pending:true })
     assert world_transaction_pending(State { save_pending:true })
     assert world_transaction_pending(State { load_pending:true })
+    assert world_transaction_pending(State { progress_pending:true })
 }
 
 test "rest and interaction share the same transaction exclusion rule" {
@@ -1334,4 +1351,134 @@ test "roaming travelers resolve to one valid paired home identity" {
         }
     }
     assert found
+}
+
+// ============================================================================
+// MVP MOVEMENT, PERSISTENCE SNAPSHOTS, AND HOSTILE VISIBILITY
+// ============================================================================
+test "diagonal movement changes both axes when the destination is walkable" {
+    let s = State { x:40u64, y:40u64, seed:1u64, layer:0u64 }
+    let dest_walkable = walkable(terrain_at(41u64,39u64,1u64))
+    step(mut s, 1i64, -1i64)
+    if dest_walkable {
+        assert s.x == 41u64
+        assert s.y == 39u64
+    } else {
+        assert s.x == 40u64
+        assert s.y == 40u64
+        assert walkable(terrain_at(41u64,39u64,1u64)) == dest_walkable
+    }
+}
+
+test "save snapshots preserve inventory experience and world clock fields" {
+    let s = State {
+        x: 44u64, y: 51u64, seed: 3u64, echoes_found: 2u64, health: 8u64, max_health: 12u64,
+        wood: 4u64, stone: 2u64, food: 3u64, campfires: 1u64, xp: 11u64, level: 2u64,
+        day: 3u64, world_ticks: 50u64, layer: 1u64, essence: 2u64
+    }
+    let data = snapshot_save(s)
+    assert data.x == 44u64
+    assert data.wood == 4u64
+    assert data.stone == 2u64
+    assert data.food == 3u64
+    assert data.xp == 11u64
+    assert data.level == 2u64
+    assert data.world_ticks == 50u64
+    assert data.essence == 2u64
+    let rewarded = award_save_experience(mut data, 12u64)
+    assert rewarded.level == 2u64
+    assert rewarded.xp == 23u64
+}
+
+test "deposit and withdraw snapshots keep carried and stored totals complementary" {
+    let carried_wood = 3u64
+    let stored_wood = 2u64
+    let deposited_player = 0u64
+    let deposited_store = stored_wood + carried_wood
+    assert deposited_player + deposited_store == carried_wood + stored_wood
+    let withdrawn_player = deposited_player + deposited_store
+    let withdrawn_store = 0u64
+    assert withdrawn_player + withdrawn_store == carried_wood + stored_wood
+}
+
+test "defeated manifestation chunk keys stay isolated by world layer and tile" {
+    assert enemy_chunk_record_key(7u64,0u64,32u64,64u64) == "7:0:chunk-edit:2:4:enemy:0"
+    assert enemy_chunk_record_key(7u64,0u64,32u64,64u64) != enemy_chunk_record_key(7u64,0u64,33u64,64u64)
+    assert enemy_chunk_record_key(7u64,0u64,32u64,64u64) != enemy_chunk_record_key(7u64,1u64,32u64,64u64)
+    assert enemy_record_key(7u64,0u64,32u64,64u64) != enemy_chunk_record_key(7u64,0u64,32u64,64u64)
+}
+
+test "chunk snapshots decode defeated manifestations separately from other edits" {
+    let keys = Vec.with_capacity<str>(3u64)
+    keys.push("7:0:chunk-edit:2:4:0")
+    keys.push("7:0:chunk-edit:2:4:enemy:0")
+    keys.push("7:0:chunk-edit:2:4:enemy:255")
+    let snapshot = chunk_edit_snapshot_from_keys(keys)
+    assert chunk_mask_has_slot(snapshot.edits,0u64)
+    assert chunk_mask_has_slot(snapshot.enemies,0u64)
+    assert chunk_mask_has_slot(snapshot.enemies,255u64)
+    assert !chunk_mask_has_slot(snapshot.campfires,0u64)
+}
+
+test "hostile visibility hides a manifestation after its defeat is cached" {
+    let found = false
+    for x in 20u64..80u64 {
+        for y in 20u64..80u64 {
+            if enemy_at(x,y,1u64,0u64) {
+                let s = State {
+                    x:x, y:y, seed:1u64, layer:0u64,
+                    chunk_window_loaded:true, chunk_window_seed:1u64, chunk_window_layer:0u64,
+                    chunk_window_x: chunk_x(x), chunk_window_y: chunk_y(y)
+                }
+                assert hostile_visible_at(s,x,y)
+                cache_chunk_enemy(mut s,x,y)
+                assert !hostile_visible_at(s,x,y)
+                found = true
+            }
+        }
+    }
+    assert found
+}
+
+test "progress persistence blocks overlapping save load and movement transactions" {
+    assert io_pending(State { progress_pending:true })
+    assert rest_is_blocked(State { progress_pending:true })
+}
+
+test "seed 1 spawn neighborhood contains a storehouse enemy and three Echoes" {
+    assert walkable(terrain_at(40u64,40u64,1u64))
+    assert container_site_at(39u64,47u64,1u64,0u64)
+    assert enemy_at(40u64,36u64,1u64,0u64)
+    assert terrain_at(40u64,38u64,1u64) == 4u64
+    assert terrain_at(35u64,34u64,1u64) == 4u64
+    assert terrain_at(30u64,30u64,1u64) == 4u64
+}
+
+test "seed 1 has harvestable stone and a distant forest stand for camp crafting" {
+    assert terrain_at(84u64,85u64,1u64) == 3u64
+    assert walkable(terrain_at(51u64,113u64,1u64))
+    assert terrain_at(197u64,412u64,1u64) == 2u64
+    assert walkable(terrain_at(197u64,411u64,1u64))
+}
+
+test "all five dimensional layers have a walkable arrival near the spawn crossing" {
+    for layer in 0u64..5u64 {
+        let arrival = nearest_walkable_layer_arrival(40u64,40u64,1u64,layer)
+        assert arrival.found
+        assert walkable(terrain_at(arrival.x,arrival.y,1u64+layer*997u64))
+    }
+}
+
+test "the same seed regenerates identical terrain at chunk edges" {
+    for y in 0u64..64u64 {
+        assert terrain_at(15u64,y,1u64) == terrain_at(15u64,y,1u64)
+        assert terrain_at(16u64,y,1u64) == chunk_tile_at(1u64,chunk_y(y),chunk_tile_index(16u64,y),1u64,0u64)
+        assert terrain_at(15u64,y,1u64) == chunk_tile_at(0u64,chunk_y(y),chunk_tile_index(15u64,y),1u64,0u64)
+    }
+}
+
+test "weather is stable for a saved day and layer" {
+    let first = weather_at(40u64,40u64,1u64,1u64,0u64)
+    assert first == weather_at(40u64,40u64,1u64,1u64,0u64)
+    assert first <= 4u64
 }

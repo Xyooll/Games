@@ -11,7 +11,99 @@ priv fn walkable(kind: u64) -> bool {
 /// Save and load operations are mutually exclusive and temporarily freeze
 /// state-changing player actions until their result message arrives.
 priv fn io_pending(s: State) -> bool {
-    s.save_pending || s.load_pending
+    s.save_pending || s.load_pending || s.progress_pending
+}
+
+/// Snapshot the durable player fields that belong in the browser save slot.
+priv fn snapshot_save(s: State) -> SaveData {
+    SaveData {
+        x: s.x,
+        y: s.y,
+        seed: s.seed,
+        echoes_found: s.echoes_found,
+        health: s.health,
+        max_health: s.max_health,
+        wood: s.wood,
+        stone: s.stone,
+        food: s.food,
+        campfires: s.campfires,
+        xp: s.xp,
+        level: s.level,
+        day: s.day,
+        world_ticks: s.world_ticks,
+        layer: s.layer,
+        essence: s.essence,
+    }
+}
+
+priv fn encode_save_data(data: SaveData) -> Vec<u8> {
+    let w = web.WireOut.new()
+    w.u64(data.x)
+    w.u64(data.y)
+    w.u64(data.seed)
+    w.u64(data.echoes_found)
+    w.u64(data.health)
+    w.u64(data.max_health)
+    w.u64(data.wood)
+    w.u64(data.stone)
+    w.u64(data.food)
+    w.u64(data.campfires)
+    w.u64(data.xp)
+    w.u64(data.level)
+    w.u64(data.day)
+    w.u64(data.layer)
+    w.u64(data.essence)
+    w.u64(data.world_ticks)
+    w.into_vec()
+}
+
+priv fn encode_save(s: State) -> Vec<u8> {
+    encode_save_data(snapshot_save(s))
+}
+
+/// Apply the same experience thresholds used by live play to a save snapshot.
+priv fn award_save_experience(mut data: SaveData, amount: u64) -> SaveData {
+    data.xp += amount
+    if data.level > 0u64 && data.xp >= data.level * 30u64 {
+        data.xp -= data.level * 30u64
+        data.level += 1u64
+        data.max_health += 2u64
+        data.health = data.max_health
+    }
+    data
+}
+
+priv fn persist_progress(mut s: State, mut cmds: web.Cmds<Msg>, kind: u64, data: SaveData) {
+    s.progress_pending = true
+    s.pending_progress_kind = kind
+    cmds.idb_put("progress-save", "the-first-expanse", "slot-1", encode_save_data(data))
+}
+
+priv fn apply_save_data(mut s: State, data: SaveData) {
+    s.x = data.x
+    s.y = data.y
+    s.seed = data.seed
+    s.echoes_found = data.echoes_found
+    s.health = data.health
+    s.max_health = data.max_health
+    s.wood = data.wood
+    s.stone = data.stone
+    s.food = data.food
+    s.campfires = data.campfires
+    s.xp = data.xp
+    s.level = data.level
+    s.day = data.day
+    s.world_ticks = data.world_ticks
+    s.layer = data.layer
+    s.essence = data.essence
+}
+
+priv fn after_successful_step(mut s: State, mut cmds: web.Cmds<Msg>, old_x: u64, old_y: u64) {
+    request_chunk_edits(mut s, mut cmds)
+    check_enemy(mut s, mut cmds)
+    if (s.x != old_x || s.y != old_y) && !s.progress_pending {
+        persist_progress(mut s, mut cmds, 4u64, snapshot_save(s))
+    }
 }
 
 @derive(Copy, Eq, Show, Default)
@@ -65,6 +157,11 @@ priv fn finish_chunk_window_read(mut s: State) {
     if s.chunk_window_pending > 0u64 { s.chunk_window_pending -= 1u64 }
     s.chunk_load_pending = s.chunk_window_pending > 0u64
     s.chunk_window_loaded = s.chunk_window_pending == 0u64 && !s.chunk_window_failed
+    if s.chunk_window_loaded {
+        s.message = "The surrounding chunks are ready."
+    } else if s.chunk_window_failed && s.chunk_window_pending == 0u64 {
+        s.message = "Chunk history could not be loaded. Move to retry."
+    }
 }
 
 /// A failed ledger read invalidates the whole snapshot; the next movement retries it.
@@ -144,10 +241,14 @@ priv fn init(move _p: Props) -> State {
 
 priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
     match msg {
-        .North => { step(mut s, 0i64, -1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
-        .South => { step(mut s, 0i64, 1i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
-        .East => { step(mut s, 1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
-        .West => { step(mut s, -1i64, 0i64); request_chunk_edits(mut s, mut cmds); check_enemy(mut s, mut cmds) },
+        .North => { let old_x = s.x; let old_y = s.y; step(mut s, 0i64, -1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .South => { let old_x = s.x; let old_y = s.y; step(mut s, 0i64, 1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .East => { let old_x = s.x; let old_y = s.y; step(mut s, 1i64, 0i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .West => { let old_x = s.x; let old_y = s.y; step(mut s, -1i64, 0i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .NorthEast => { let old_x = s.x; let old_y = s.y; step(mut s, 1i64, -1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .NorthWest => { let old_x = s.x; let old_y = s.y; step(mut s, -1i64, -1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .SouthEast => { let old_x = s.x; let old_y = s.y; step(mut s, 1i64, 1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
+        .SouthWest => { let old_x = s.x; let old_y = s.y; step(mut s, -1i64, 1i64); after_successful_step(mut s, mut cmds, old_x, old_y) },
         .NewWorld => {
             if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for current world storage operations to finish before changing worlds."
@@ -215,8 +316,10 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     cmds.idb_get("edit-check", "the-first-expanse", s.pending_edit_key)
                     s.message = "Checking whether this resource has already been harvested..."
                 } else {
-                    s.food += 1u64
-                    s.message = "You forage for provisions."
+                    let next = snapshot_save(s)
+                    next.food += 1u64
+                    persist_progress(mut s, mut cmds, 1u64, next)
+                    s.message = "Saving foraged provisions..."
                 }
             }
         },
@@ -229,7 +332,17 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.pending_enemy_key = enemy_record_key(s.seed, s.layer, s.x, s.y)
                     let w = web.WireOut.new()
                     w.u64(1u64)
-                    cmds.idb_put("enemy-record", "the-first-expanse", s.pending_enemy_key, w.into_vec())
+                    let w_chunk = web.WireOut.new()
+                    w_chunk.u64(1u64)
+                    let enemy_chunk_key = enemy_chunk_record_key(s.seed, s.layer, s.x, s.y)
+                    let reward_base = snapshot_save(s)
+                    let rewarded = award_save_experience(mut reward_base, 12u64)
+                    let ops = [
+                        web.IdbOp.Put(s.pending_enemy_key.clone(), w.into_vec()),
+                        web.IdbOp.Put(enemy_chunk_key, w_chunk.into_vec()),
+                        web.IdbOp.Put("slot-1", encode_save_data(rewarded)),
+                    ]
+                    cmds.idb_batch("enemy-record", "the-first-expanse", ops)
                     s.enemy_record_pending = true
                     s.message = "Recording the manifestation dispersal..."
                 } else {
@@ -242,6 +355,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                         s.enemy_hp = 0u64
                         s.message = "You awaken at the origin point."
                     }
+                    persist_progress(mut s, mut cmds, 5u64, snapshot_save(s))
                 }
             } else { s.message = "No hostile presence is close enough to attack." }
         },
@@ -319,22 +433,28 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if rest_is_blocked(s) {
                 s.message = "Wait for current world and storage operations before resting."
             } else if can_rest_at_camp(s) {
-                s.health = s.max_health
-                s.world_ticks = (s.world_ticks / 24u64 + 1u64) * 24u64
-                s.day = 1u64 + s.world_ticks / 24u64
-                s.message = "You rest at your camp. A new day begins."
+                let next = snapshot_save(s)
+                next.health = s.max_health
+                next.world_ticks = (s.world_ticks / 24u64 + 1u64) * 24u64
+                next.day = 1u64 + next.world_ticks / 24u64
+                persist_progress(mut s, mut cmds, 2u64, next)
+                s.message = "Saving your rest at camp..."
             } else if s.campfires > 0u64 {
                 if s.food > 0u64 {
-                    s.food -= 1u64
-                    s.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
-                    s.message = "You consume provisions and recover. Return to a campfire to rest."
+                    let next = snapshot_save(s)
+                    next.food -= 1u64
+                    next.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
+                    persist_progress(mut s, mut cmds, 3u64, next)
+                    s.message = "Saving recovered provisions..."
                 } else {
                     s.message = "Rest requires standing on one of your campfires, or consuming food."
                 }
             } else if s.food > 0u64 {
-                s.food -= 1u64
-                s.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
-                s.message = "You consume provisions and recover."
+                let next = snapshot_save(s)
+                next.food -= 1u64
+                next.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
+                persist_progress(mut s, mut cmds, 3u64, next)
+                s.message = "Saving recovered provisions..."
             } else { s.message = "You need food or a campfire beneath you to recover." }
         },
         .SwitchLayer => {
@@ -358,6 +478,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                     s.wildlife_species = 0u64
                     s.message = "The principles realign. You cross into another layer."
                     request_chunk_edits(mut s, mut cmds)
+                    persist_progress(mut s, mut cmds, 6u64, snapshot_save(s))
                 } else {
                     s.message = "No stable crossing is nearby. Seek a more stable threshold."
                 }
@@ -387,54 +508,63 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.chunk_window_0.edits = snapshot.edits
             s.chunk_window_0.campfires = snapshot.campfires
             s.chunk_window_0.containers = snapshot.containers
+            s.chunk_window_0.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded1(snapshot) => {
             s.chunk_window_1.edits = snapshot.edits
             s.chunk_window_1.campfires = snapshot.campfires
             s.chunk_window_1.containers = snapshot.containers
+            s.chunk_window_1.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded2(snapshot) => {
             s.chunk_window_2.edits = snapshot.edits
             s.chunk_window_2.campfires = snapshot.campfires
             s.chunk_window_2.containers = snapshot.containers
+            s.chunk_window_2.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded3(snapshot) => {
             s.chunk_window_3.edits = snapshot.edits
             s.chunk_window_3.campfires = snapshot.campfires
             s.chunk_window_3.containers = snapshot.containers
+            s.chunk_window_3.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded4(snapshot) => {
             s.chunk_window_4.edits = snapshot.edits
             s.chunk_window_4.campfires = snapshot.campfires
             s.chunk_window_4.containers = snapshot.containers
+            s.chunk_window_4.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded5(snapshot) => {
             s.chunk_window_5.edits = snapshot.edits
             s.chunk_window_5.campfires = snapshot.campfires
             s.chunk_window_5.containers = snapshot.containers
+            s.chunk_window_5.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded6(snapshot) => {
             s.chunk_window_6.edits = snapshot.edits
             s.chunk_window_6.campfires = snapshot.campfires
             s.chunk_window_6.containers = snapshot.containers
+            s.chunk_window_6.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded7(snapshot) => {
             s.chunk_window_7.edits = snapshot.edits
             s.chunk_window_7.campfires = snapshot.campfires
             s.chunk_window_7.containers = snapshot.containers
+            s.chunk_window_7.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsLoaded8(snapshot) => {
             s.chunk_window_8.edits = snapshot.edits
             s.chunk_window_8.campfires = snapshot.campfires
             s.chunk_window_8.containers = snapshot.containers
+            s.chunk_window_8.enemies = snapshot.enemies
             finish_chunk_window_read(mut s)
         },
         .ChunkEditsFailed0 => {
@@ -469,6 +599,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if found {
                 s.pending_enemy_key = ""
                 s.enemy_hp = 0u64
+                cache_chunk_enemy(mut s, s.x, s.y)
                 s.message = "This manifestation was already dispersed. The site is quiet."
             } else {
                 let weather = weather_at(s.x, s.y, s.seed, s.day, s.layer)
@@ -486,6 +617,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.enemy_record_pending = false
             s.pending_enemy_key = ""
             if ok {
+                cache_chunk_enemy(mut s, s.x, s.y)
                 s.message = "The hostile presence disperses permanently. Experience gained."
                 award_experience(mut s, 12u64)
             } else {
@@ -575,25 +707,8 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             if s.echo_check_pending || s.edit_check_pending || s.chunk_load_pending || s.enemy_check_pending || s.enemy_record_pending || s.campfire_pending || s.container_pending || s.wildlife_pending || s.npc_pending || s.settlement_pending || io_pending(s) {
                 s.message = "Wait for the current world record to finish before saving."
             } else {
-            let w = web.WireOut.new()
-            w.u64(s.x)
-            w.u64(s.y)
-            w.u64(s.seed)
-            w.u64(s.echoes_found)
-            w.u64(s.health)
-            w.u64(s.max_health)
-            w.u64(s.wood)
-            w.u64(s.stone)
-            w.u64(s.food)
-            w.u64(s.campfires)
-            w.u64(s.xp)
-            w.u64(s.level)
-            w.u64(s.day)
-            w.u64(s.layer)
-            w.u64(s.essence)
-            w.u64(s.world_ticks)
             s.save_pending = true
-            cmds.idb_put("save", "the-first-expanse", "slot-1", w.into_vec())
+            cmds.idb_put("save", "the-first-expanse", "slot-1", encode_save(s))
             s.message = "Saving expedition to this browser..."
             }
         },
@@ -614,7 +729,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else {
                 let w = web.WireOut.new()
                 w.u64(1u64)
-                cmds.idb_put("echo-record", "the-first-expanse", s.pending_echo_key, w.into_vec())
+                let next = snapshot_save(s)
+                next.echoes_found += 1u64
+                next.essence += 1u64
+                let rewarded = award_save_experience(mut next, 5u64)
+                let ops = [
+                    web.IdbOp.Put(s.pending_echo_key.clone(), w.into_vec()),
+                    web.IdbOp.Put("slot-1", encode_save_data(rewarded)),
+                ]
+                cmds.idb_batch("echo-record", "the-first-expanse", ops)
                 s.message = "Recording the Echo..."
             }
         },
@@ -650,9 +773,13 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 chunk_value.u64(s.pending_resource)
                 let chunk_key = chunk_edit_key(s.seed, s.layer,
                     s.pending_edit_x, s.pending_edit_y)
+                let next = snapshot_save(s)
+                if s.pending_resource == 2u64 { next.wood += 1u64 }
+                else if s.pending_resource == 3u64 { next.stone += 1u64 }
                 let ops = [
-                    web.IdbOp.Put(s.pending_edit_key, legacy_value.into_vec()),
+                    web.IdbOp.Put(s.pending_edit_key.clone(), legacy_value.into_vec()),
                     web.IdbOp.Put(chunk_key, chunk_value.into_vec()),
+                    web.IdbOp.Put("slot-1", encode_save_data(next)),
                 ]
                 cmds.idb_batch("edit-record", "the-first-expanse", ops)
                 s.message = "Recording the resource change..."
@@ -711,7 +838,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 value.u64(s.container_pending_wood)
                 value.u64(s.container_pending_stone)
                 value.u64(s.container_pending_food)
-                cmds.idb_put("container-save","the-first-expanse",s.container_key,value.into_vec())
+                let next = snapshot_save(s)
+                next.wood = 0u64
+                next.stone = 0u64
+                next.food = 0u64
+                let ops = [
+                    web.IdbOp.Put(s.container_key.clone(), value.into_vec()),
+                    web.IdbOp.Put("slot-1", encode_save_data(next)),
+                ]
+                cmds.idb_batch("container-save","the-first-expanse", ops)
                 s.message = "Saving resource deposit..."
             }
         },
@@ -731,7 +866,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 value.u64(0u64)
                 value.u64(0u64)
                 value.u64(0u64)
-                cmds.idb_put("container-save","the-first-expanse",s.container_key,value.into_vec())
+                let next = snapshot_save(s)
+                next.wood = s.player_pending_wood
+                next.stone = s.player_pending_stone
+                next.food = s.player_pending_food
+                let ops = [
+                    web.IdbOp.Put(s.container_key.clone(), value.into_vec()),
+                    web.IdbOp.Put("slot-1", encode_save_data(next)),
+                ]
+                cmds.idb_batch("container-save","the-first-expanse", ops)
                 s.message = "Saving resource withdrawal..."
             }
         },
@@ -743,7 +886,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else {
                 let value = web.WireOut.new()
                 value.u64(1u64)
-                cmds.idb_put("campfire-record","the-first-expanse",s.pending_campfire_key,value.into_vec())
+                let next = snapshot_save(s)
+                next.wood -= 3u64
+                next.stone -= 2u64
+                next.campfires += 1u64
+                let ops = [
+                    web.IdbOp.Put(s.pending_campfire_key.clone(), value.into_vec()),
+                    web.IdbOp.Put("slot-1", encode_save_data(next)),
+                ]
+                cmds.idb_batch("campfire-record","the-first-expanse", ops)
                 s.message = "Recording the campfire placement..."
             }
         },
@@ -809,9 +960,40 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.save_pending = false
             s.message = if ok { "Expedition saved on this device." } else { "Save failed. Browser storage may be unavailable." }
         },
+        .ProgressSaved(ok) => {
+            s.progress_pending = false
+            if ok {
+                if s.pending_progress_kind == 1u64 {
+                    s.food += 1u64
+                    s.message = "You forage for provisions."
+                } else if s.pending_progress_kind == 2u64 {
+                    s.health = s.max_health
+                    s.world_ticks = (s.world_ticks / 24u64 + 1u64) * 24u64
+                    s.day = 1u64 + s.world_ticks / 24u64
+                    s.message = "You rest at your camp. A new day begins."
+                } else if s.pending_progress_kind == 3u64 {
+                    s.food -= 1u64
+                    s.health = if s.health + 3u64 > s.max_health { s.max_health } else { s.health + 3u64 }
+                    s.message = "You consume provisions and recover."
+                }
+            } else if s.pending_progress_kind == 4u64 || s.pending_progress_kind == 5u64 {
+                s.message = "Progress could not be saved. Browser storage may be unavailable."
+            } else {
+                s.message = "The action could not be saved; no change was applied."
+            }
+            s.pending_progress_kind = 0u64
+        },
         .LoadMissing => {
             s.load_pending = false
-            s.message = "No saved expedition was found on this device."
+            if s.message == "Restoring any saved expedition..." {
+                s.message = "The Expanse awaits."
+            } else {
+                s.message = "No saved expedition was found on this device."
+            }
+        },
+        .LoadFailed => {
+            s.load_pending = false
+            s.message = "The saved expedition could not be loaded. Browser storage may be unavailable."
         },
         .Loaded(raw_data) => {
             s.load_pending = false

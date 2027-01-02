@@ -1,8 +1,12 @@
 name: Blood browser build
 
 on:
-  # Validate every development-branch update; deployment remains manual-only.
+  # Validate development-branch updates and pull requests into that branch.
+  # Deployment remains manual-only.
   push:
+    branches:
+      - development/full-game
+  pull_request:
     branches:
       - development/full-game
   workflow_dispatch:
@@ -20,10 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out development source
+      - name: Check out the commit under test
         uses: actions/checkout@v4
-        with:
-          ref: development/full-game
 
       - name: Install native and WebAssembly toolchain
         run: |

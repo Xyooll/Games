@@ -15,6 +15,12 @@ priv fn enemy_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:enemy:${x}:${y}"
 }
 
+/// Chunk-local defeated-manifestation identity used by the active cache.
+priv fn enemy_chunk_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
+    let prefix = chunk_edit_prefix(seed, layer, chunk_x(x), chunk_y(y))
+    "${prefix}enemy:${chunk_tile_index(x,y)}"
+}
+
 priv fn wildlife_record_key(seed: u64, layer: u64, x: u64, y: u64) -> str {
     "${seed}:${layer}:wildlife:${x}:${y}"
 }

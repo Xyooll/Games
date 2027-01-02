@@ -216,11 +216,24 @@ priv fn chunk_container_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
     mask
 }
 
+priv fn chunk_enemy_mask_from_keys(keys: Vec<str>) -> ChunkEditMask {
+    let mask = ChunkEditMask {}
+    for i in 0u64..keys.len() {
+        let parts = keys[i].split(":")
+        if parts.len() == 7u64 && parts[5] == "enemy" {
+            let slot = std.text.parse_u64(parts[6]) ?? 256u64
+            mask = chunk_mask_add_slot(mut mask,slot)
+        }
+    }
+    mask
+}
+
 priv fn chunk_edit_snapshot_from_keys(keys: Vec<str>) -> ChunkEditSnapshot {
     ChunkEditSnapshot {
         edits: chunk_edit_mask_from_keys(keys),
         campfires: chunk_campfire_mask_from_keys(keys),
-        containers: chunk_container_mask_from_keys(keys)
+        containers: chunk_container_mask_from_keys(keys),
+        enemies: chunk_enemy_mask_from_keys(keys)
     }
 }
 
@@ -408,6 +421,43 @@ priv fn chunk_window_tile_edited(s: State, x: u64, y: u64) -> bool {
 /// Whether a deterministic storehouse occupies this world coordinate.
 priv fn chunk_window_has_container(s: State, x: u64, y: u64) -> bool {
     container_site_at(x,y,s.seed,s.layer)
+}
+
+priv fn cache_chunk_enemy(mut s: State, x: u64, y: u64) {
+    if s.chunk_window_loaded && s.chunk_window_seed == s.seed && s.chunk_window_layer == s.layer {
+        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let slot = chunk_tile_index(x,y)
+        let entry = if index == 0u64 { s.chunk_window_0 } else if index == 1u64 { s.chunk_window_1 }
+            else if index == 2u64 { s.chunk_window_2 } else if index == 3u64 { s.chunk_window_3 }
+            else if index == 4u64 { s.chunk_window_4 } else if index == 5u64 { s.chunk_window_5 }
+            else if index == 6u64 { s.chunk_window_6 } else if index == 7u64 { s.chunk_window_7 }
+            else if index == 8u64 { s.chunk_window_8 } else { ChunkCacheEntry {} }
+        if index < 9u64 {
+            entry.enemies = chunk_mask_add_slot(mut entry.enemies,slot)
+            if index == 0u64 { s.chunk_window_0=entry } else if index == 1u64 { s.chunk_window_1=entry }
+            else if index == 2u64 { s.chunk_window_2=entry } else if index == 3u64 { s.chunk_window_3=entry }
+            else if index == 4u64 { s.chunk_window_4=entry } else if index == 5u64 { s.chunk_window_5=entry }
+            else if index == 6u64 { s.chunk_window_6=entry } else if index == 7u64 { s.chunk_window_7=entry }
+            else { s.chunk_window_8=entry }
+        }
+    }
+}
+
+priv fn chunk_window_has_enemy_defeat(s: State, x: u64, y: u64) -> bool {
+    if !s.chunk_window_loaded || s.chunk_window_seed != s.seed || s.chunk_window_layer != s.layer { false }
+    else {
+        let index = chunk_window_index(chunk_x(x),chunk_y(y),s.chunk_window_x,s.chunk_window_y)
+        let entry = if index==0u64{s.chunk_window_0}else if index==1u64{s.chunk_window_1}
+            else if index==2u64{s.chunk_window_2}else if index==3u64{s.chunk_window_3}
+            else if index==4u64{s.chunk_window_4}else if index==5u64{s.chunk_window_5}
+            else if index==6u64{s.chunk_window_6}else if index==7u64{s.chunk_window_7}
+            else if index==8u64{s.chunk_window_8}else{ChunkCacheEntry {}}
+        index < 9u64 && chunk_mask_has_slot(entry.enemies,chunk_tile_index(x,y))
+    }
+}
+
+priv fn hostile_visible_at(s: State, x: u64, y: u64) -> bool {
+    enemy_at(x,y,s.seed,s.layer) && !chunk_window_has_enemy_defeat(s,x,y)
 }
 
 priv fn chunk_window_has_campfire(s: State, x: u64, y: u64) -> bool {
