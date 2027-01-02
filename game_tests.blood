@@ -1042,6 +1042,25 @@ test "traveler schedules wrap around the 24 tick day" {
     assert npc_schedule_active(5u64,32u64) == npc_schedule_active(5u64,8u64)
 }
 
+test "traveler routes remain inside the playable boundary at northern and western edges" {
+    let found_x = false
+    let found_y = false
+    for tick in 0u64..120u64 {
+        let cadence_x = 3u64 + (6u64*7u64+100u64*11u64+1u64)%3u64
+        let cadence_y = 3u64 + (100u64*7u64+6u64*11u64+1u64)%3u64
+        if npc_travel_active(6u64,100u64,1u64,0u64,tick) && (tick/cadence_x)%5u64==4u64 {
+            assert npc_position_x(6u64,100u64,1u64,0u64,tick) >= 6u64
+            found_x = true
+        }
+        if npc_travel_active(100u64,6u64,1u64,0u64,tick) && (tick/cadence_y)%5u64==1u64 {
+            assert npc_position_y(100u64,6u64,1u64,0u64,tick) >= 6u64
+            found_y = true
+        }
+    }
+    assert found_x
+    assert found_y
+}
+
 test "travelers remain at their home sites outside their routine" {
     let found=false
     for x in 20u64..180u64 {
