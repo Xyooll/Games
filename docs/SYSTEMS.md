@@ -45,3 +45,6 @@ This page is an implementation inventory, not a promise that the complete game i
 ## Scope discipline
 
 The lists above describe current implementation and known gaps. They do not authorize new game mechanics. Unresolved mythology and design decisions remain in [the World Codex](../WORLD.md) as open questions until explicitly approved.
+
+
+- NPC route movement is clamped to the playable world bounds on all four edges; regression coverage exercises the minimum and maximum boundaries.
