@@ -1,7 +1,10 @@
 name: Blood browser build
 
 on:
-  # Manual only after the one-time validation run.
+  push:
+    branches: [main]
+    paths:
+      - '.github/validation/first-expanse-semantic-check-2027-01-01.txt'
   workflow_dispatch:
     inputs:
       deploy:
