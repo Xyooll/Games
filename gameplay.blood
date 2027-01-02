@@ -817,7 +817,8 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.load_pending = false
             s.container_open = false
             s.container_key = ""
-            let data = sanitize_save(mut raw_data)
+            let mut save_copy = raw_data
+            let data = sanitize_save(mut save_copy)
             s.x = data.x
             s.y = data.y
             s.seed = data.seed
