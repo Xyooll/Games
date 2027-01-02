@@ -2,12 +2,12 @@
 
 A standalone, browser-based 2D top-down open-world adventure. The game simulation is written in **Blood** and targets a freestanding WebAssembly module through the experimental `blood-web` framework.
 
-> **Development status:** active development branch. The public Pages build remains the earlier prototype. The development branch is not yet compiled or browser-verified after the latest gameplay changes. Blood and blood-web are experimental, so the project pins its web dependency to a specific commit.
+> **Development status:** active development branch. The public Pages build remains the earlier prototype. This branch has been compiled with the pinned Blood 0.0.30 toolchain and smoke-tested in a local headless browser. It has not been released. Blood and blood-web are experimental, so the project pins its web dependency to a specific commit.
 
 ## Current playable slice
 
 - Deterministic regional terrain with six coarse biome families and a larger coordinate range.
-- Top-down tile-map exploration with keyboard and touch controls.
+- Top-down tile-map exploration with eight-direction keyboard and touch controls.
 - Terrain collision and chunk-scale regional identity.
 - Echo discoveries, essence, journal entries and layer-crossing progression.
 - Hostile encounters with health, attack and experience progression.
@@ -39,7 +39,7 @@ The regional terrain model is an intermediate implementation. The current 3×3 c
 
 ## Build direction
 
-The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic. Development work is isolated on `development/full-game`; GitHub Actions is configured for manual release builds only, so ordinary development commits do not consume workflow runs.
+The first engineering gate is to compile the Blood island and verify the zero-import WASM/browser runtime contract. The project must not silently fall back to JavaScript game logic. Development work is isolated on `development/full-game`. GitHub Actions validates that branch on push and can also be started manually. Deployment remains a separate manual step and stays disabled unless explicitly authorized.
 
 1. Install Blood using the official instructions: https://github.com/anomalyco/blood
 2. Install/select Blood `0.0.30`; the project manifest pins this version.
@@ -58,7 +58,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Controls
 
-- Move: arrow keys or WASD; on-screen directional pad works on touch devices.
+- Move: arrow keys or WASD for cardinal steps; Q/R/Z/C or Home/PageUp/End/PageDown for diagonals. The on-screen pad includes all eight directions and works on touch devices.
 - Attack: Space or the Attack control.
 - Examine/interact: E or the Interact control.
 - Gather: G or Gather.
@@ -70,7 +70,7 @@ The site builder emits the matching blood-web runtime and content-hashed assets.
 
 ## Development completion gate
 
-The current branch is not the finished game. Before release it still needs: complete hybrid world generation and chunk streaming with seamless terrain blending; full settlement simulation and richer entity state; NPCs, wildlife and broader enemy AI; a real quest and discovery system; broader crafting/equipment/abilities; a balanced progression loop; full five-layer content; weather visuals, movement effects, a continuous day/night clock and sound; accessibility and mobile usability; save migration/recovery; automated tests; and browser runtime verification.
+The current branch is not the finished game. Local verification on this branch covered `blood check`, `blood test`, `blood lint`, the WebAssembly build, static-site generation, and a headless desktop/mobile browser smoke test. Before release it still needs the remaining SYSTEMS.md gaps, including seamless terrain blending, fuller settlement and ecology simulation, broader quest/content systems, and owner-authorized release. Storehouse deposit/withdraw reload consistency, combat defeat persistence, and layer crossing were covered by automated tests and source-level write batching; they were not all re-exercised as a full browser playthrough.
 
 ## Mythology foundation
 
@@ -100,4 +100,4 @@ This is a separate game project. It does not share the Xyool RPG's characters, w
 - `WORLD.md` — authoritative world canon and implementation mapping.
 - [Documentation index](docs/README.md) — architecture, development workflow and system status.
 
-The game logic is split across seven Blood source files sharing the `game` namespace. The package manifest keeps the existing `.` source root and `site.main` entry point. See [the architecture guide](docs/ARCHITECTURE.md) for module ownership. The modular source has not yet been compiler-verified with the pinned toolchain.
+The game logic is split across seven Blood source files sharing the `game` namespace. The package manifest keeps the existing `.` source root and `site.main` entry point. See [the architecture guide](docs/ARCHITECTURE.md) for module ownership.

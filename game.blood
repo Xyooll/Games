@@ -32,6 +32,7 @@ pub struct ChunkCacheEntry {
     pub edits: ChunkEditMask = ChunkEditMask {}
     pub campfires: ChunkEditMask = ChunkEditMask {}
     pub containers: ChunkEditMask = ChunkEditMask {}
+    pub enemies: ChunkEditMask = ChunkEditMask {}
 }
 
 @derive(Copy, Eq, Show, Default, web.Wire)
@@ -46,6 +47,7 @@ pub struct ChunkEditSnapshot {
     pub edits: ChunkEditMask = ChunkEditMask {}
     pub campfires: ChunkEditMask = ChunkEditMask {}
     pub containers: ChunkEditMask = ChunkEditMask {}
+    pub enemies: ChunkEditMask = ChunkEditMask {}
 }
 
 @derive(Copy, Eq, Show, Default)
@@ -145,6 +147,8 @@ pub struct State {
     pub chunk_window_7: ChunkCacheEntry = ChunkCacheEntry {}
     pub chunk_window_8: ChunkCacheEntry = ChunkCacheEntry {}
     pub journal_open: bool = false
+    pub progress_pending: bool = false
+    pub pending_progress_kind: u64 = 0u64
     pub message: str = "The Expanse awaits."
 }
 
@@ -174,6 +178,10 @@ pub enum Msg {
     South
     East
     West
+    NorthEast
+    NorthWest
+    SouthEast
+    SouthWest
     NewWorld
     Gather
     Attack
@@ -185,7 +193,9 @@ pub enum Msg {
     Save
     Load
     SaveResult(bool)
+    ProgressSaved(bool)
     LoadMissing
+    LoadFailed
     Loaded(SaveData)
     EchoCheckResult(bool)
     EchoRecordResult(bool)

@@ -39,6 +39,14 @@ priv fn journal_discovery_status(echoes_found: u64) -> str {
     else { "Confirmed: You have documented ${echoes_found} Echo traces." }
 }
 
+priv fn journal_theory_status() -> str {
+    "Theory: The Echo traces may preserve impressions from before the Fracture."
+}
+
+priv fn journal_contradicted_status() -> str {
+    "Contradicted: No discovered evidence currently conflicts with a recorded interpretation."
+}
+
 /// Compose stable CSS classes for the current movement-driven phase and weather.
 priv fn world_grid_class(tick: u64, weather: u64) -> str {
     let phase = tick % 24u64
@@ -87,6 +95,14 @@ priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
     sub.shortcut("a", .West)
     sub.shortcut("ArrowRight", .East)
     sub.shortcut("d", .East)
+    sub.shortcut("q", .NorthWest)
+    sub.shortcut("r", .NorthEast)
+    sub.shortcut("z", .SouthWest)
+    sub.shortcut("c", .SouthEast)
+    sub.shortcut("Home", .NorthWest)
+    sub.shortcut("PageUp", .NorthEast)
+    sub.shortcut("End", .SouthWest)
+    sub.shortcut("PageDown", .SouthEast)
     sub.shortcut(" ", .Attack)
     sub.shortcut("e", .Interact)
     sub.shortcut("g", .Gather)
@@ -238,6 +254,12 @@ priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
             _ => .SaveResult(false),
         }
     }
+    sub.idb("progress-save") { move result =>
+        match result {
+            .Ok(.Ok) => .ProgressSaved(true),
+            _ => .ProgressSaved(false),
+        }
+    }
     sub.idb("load") { move result =>
         match result {
             .Ok(.Value(.Some(bytes))) => {
@@ -261,7 +283,8 @@ priv fn listen(_s: State, mut sub: web.Subs<Msg>) {
                     world_ticks: r.u64() ?? 0u64,
                 })
             },
-            _ => .LoadMissing,
+            .Ok(.Value(.None)) => .LoadMissing,
+            _ => .LoadFailed,
         }
     }
 }
@@ -293,6 +316,8 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                                 v.cls_text("span", wildlife_tile_class(wx,wy,s.seed,s.layer,s.world_ticks), "♢")
                             } else if chunk_window_has_campfire(s,wx,wy) {
                                 v.cls_text("span", "tile campfire", "♨")
+                            } else if hostile_visible_at(s,wx,wy) {
+                                v.cls_text("span", "tile hostile", "☠")
                             } else {
                                 let kind = chunk_window_terrain(s, wx, wy)
                                 if chunk_window_tile_edited(s, wx, wy) { kind = 1u64 }
@@ -302,7 +327,7 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
                     }
                 }
             }
-            v.cls_text("p", "legend", "◆ You   ⌂ Settlement   ▣ Storehouse   ♨ Campfire   ♙ Traveler   ♢ Wildlife   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
+            v.cls_text("p", "legend", "◆ You   ⌂ Settlement   ▣ Storehouse   ♨ Campfire   ♙ Traveler   ♢ Wildlife   ☠ Hostile   ≈ Water   ♣ Forest   ▲ Stone   ✧ Echo")
         }
         if s.container_open {
             v.cls("section", "container-panel") { v =>
@@ -326,21 +351,28 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
         if s.journal_open {
             v.cls("section", "journal-panel") { v =>
                 v.cls_text("div", "status-heading", "FIELD JOURNAL")
-                v.cls_text("p", "status-line", journal_discovery_status(s.echoes_found))
+                v.cls_text("p", "status-line journal-confirmed", journal_discovery_status(s.echoes_found))
                 v.cls_text("p", "status-line", "Recorded changes in this world layer: ${s.world_edits}")
-                v.cls_text("p", "status-line", "Theory: The Echo traces may preserve impressions from before the Fracture.")
+                v.cls_text("p", "status-line journal-theory", journal_theory_status())
+                v.cls_text("p", "status-line journal-contradicted", journal_contradicted_status())
                 v.cls_text("p", "hint", "Unresolved: The cause of the Fracture, the history of the five layers, and the player's origin.")
             }
         }
         v.cls("section", "controls") { v =>
             v.cls_text("div", "status-heading", "TRAVEL")
             v.cls("div", "control-row") { v =>
+                v.button("northwest", "↖", .NorthWest, class: "move-button", label: "Move northwest")
                 v.button("north", "↑", .North, class: "move-button", label: "Move north")
+                v.button("northeast", "↗", .NorthEast, class: "move-button", label: "Move northeast")
             }
             v.cls("div", "control-row") { v =>
                 v.button("west", "←", .West, class: "move-button", label: "Move west")
                 v.button("south", "↓", .South, class: "move-button", label: "Move south")
                 v.button("east", "→", .East, class: "move-button", label: "Move east")
+            }
+            v.cls("div", "control-row") { v =>
+                v.button("southwest", "↙", .SouthWest, class: "move-button", label: "Move southwest")
+                v.button("southeast", "↘", .SouthEast, class: "move-button", label: "Move southeast")
             }
             v.cls("div", "action-grid") { v =>
                 v.button("interact", "Examine / interact", .Interact, class: "action-button")
@@ -361,8 +393,12 @@ priv fn draw(s: State, mut v: web.View<Msg>) {
     }
 }
 
+priv fn on_mount(mut s: State, _env: web.Env, mut cmds: web.Cmds<Msg>) {
+    request_chunk_edits(mut s, mut cmds)
+}
+
 pub fn app() -> web.App<State, Msg, Props> {
-    web.App.from("the-first-expanse", init, draw, on).listen(listen)
+    web.App.from("the-first-expanse", init, draw, on).listen(listen).on_mount(on_mount)
 }
 
 @export("bw_call")

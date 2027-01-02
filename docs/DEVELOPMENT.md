@@ -6,7 +6,7 @@
 - Active development branch: `development/full-game`.
 - Keep unfinished development isolated from `main`.
 - Run GitHub Actions validation whenever needed to verify current development commits. Additional compiler, test, lint, WASM and browser-build runs are authorized without separate approval. Keep deployment disabled; release still requires explicit authorization.
-- The workflow in `.github/workflows/blood-build.yml` is manual-only. It runs validation and creates a build artifact by default; deployment runs only when the manual `deploy` input is explicitly set to `true`.
+- The workflow in `.github/workflows/blood-build.yml` runs automatically on pushes to `development/full-game` and can also be started with `workflow_dispatch`. It validates and uploads a build artifact by default; deployment runs only when the manual `deploy` input is explicitly set to `true`.
 - Do not enable deployment until the game is complete and the user explicitly authorizes release. A validation-only run does not deploy.
 
 ## Toolchain
@@ -40,7 +40,7 @@ Serve the generated site for a browser smoke test:
 python -m http.server 8000 --directory target/site
 ```
 
-The compiler was not available in the development environment during the latest source work. Consequently, authored regression tests and static source checks must not be reported as executed Blood tests or a successful compile.
+Local verification for the current MVP work used Blood 0.0.30: `blood check`, `blood test` (129 tests), `blood lint`, the WebAssembly build, static-site generation, and a headless desktop/mobile browser smoke test. Advice-only lint findings for large `Copy` structs remain. Release is still unauthorized.
 
 ## Verification reporting
 
@@ -88,7 +88,7 @@ Release is not authorized merely because a build workflow exists. Before release
   - `gameplay.blood:820`: loaded `raw_data` passed to `sanitize_save`.
 - Corrective commits: `b376bd1` (`chunks.blood`), `be76ea6` (`game_tests.blood`), and `bca95f7` (`gameplay.blood`). Each now explicitly passes mutable arguments; the test creates a local mask before passing it mutably.
 - These latest corrections have not yet been compiler-verified. The run stopped at `blood check`; `blood test`, `blood lint`, WebAssembly generation and browser-site generation were skipped.
-- The temporary validation trigger and marker were removed after the run. The workflow is restored to manual-only, with deployment disabled unless explicitly requested.
+- Later local verification with Blood 0.0.30 compiled the package after cloning the harvested-edit key before `IdbOp.Put`. See the current verification section above. Deployment remains disabled unless explicitly requested.
 
 
 ## Follow-up static correctness pass — 2027-01-01
