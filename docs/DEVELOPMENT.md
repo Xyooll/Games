@@ -89,3 +89,12 @@ Release is not authorized merely because a build workflow exists. Before release
 - Corrective commits: `b376bd1` (`chunks.blood`), `be76ea6` (`game_tests.blood`), and `bca95f7` (`gameplay.blood`). Each now explicitly passes mutable arguments; the test creates a local mask before passing it mutably.
 - These latest corrections have not yet been compiler-verified. The run stopped at `blood check`; `blood test`, `blood lint`, WebAssembly generation and browser-site generation were skipped.
 - The temporary validation trigger and marker were removed after the run. The workflow is restored to manual-only, with deployment disabled unless explicitly requested.
+
+
+## Follow-up static correctness pass — 2027-01-01
+
+- Reviewed the latest failed compiler diagnostics from run [53219900503](https://github.com/Xyooll/Games/actions/runs/53219900503) and refetched the three corrective files. All four reported mutable-argument call sites now explicitly pass `mut`; a repository-wide source sweep found no additional call sites for the currently identified mutable-argument functions that omit `mut`.
+- Static edge-case review found a separate NPC route boundary defect: travelers generated at the minimum playable X or Y coordinate (6) could step to coordinate 5 during one route phase. Wildlife already guarded this boundary; NPC movement did not.
+- Corrected both NPC route axes to remain at coordinate 6 rather than moving outside the playable minimum. Added a regression test that exercises the affected route phases for a deterministic seed and asserts the resulting coordinates remain at least 6.
+- Commits: `dcb8263f34d8a2c2228319aa3ebe16777254d091` (NPC route fix), `39098ec33dc6012ad622dbca8b756b46b4160291` (regression test), `abebad10486fbef4ba584089249e425fa14ab67b` (system inventory).
+- Each changed file was refetched from `development/full-game` and matched the submitted content. The regression test is authored but has not been executed. No additional GitHub Actions run was started; compiler verification remains pending under the existing validation-run limit.
