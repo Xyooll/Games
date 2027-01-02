@@ -290,7 +290,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             } else if terrain_at(s.x, s.y, s.seed + s.layer * 997u64) == 4u64 {
                 if !s.echo_check_pending {
                     let key = echo_record_key(s.seed, s.layer, s.x, s.y)
-                    s.pending_echo_key = key
+                    s.pending_echo_key = key.clone()
                     cmds.idb_get("echo-check", "the-first-expanse", key)
                     s.echo_check_pending = true
                     s.message = "Examining the Echo..."
