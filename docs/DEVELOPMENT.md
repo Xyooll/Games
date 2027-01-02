@@ -5,7 +5,7 @@
 - Repository: `Xyooll/Games`.
 - Active development branch: `development/full-game`.
 - Keep unfinished development isolated from `main`.
-- Do not trigger GitHub Actions during ordinary development.
+- Run GitHub Actions validation whenever needed to verify current development commits. Additional compiler, test, lint, WASM and browser-build runs are authorized without separate approval. Keep deployment disabled; release still requires explicit authorization.
 - The workflow in `.github/workflows/blood-build.yml` is manual-only. It runs validation and creates a build artifact by default; deployment runs only when the manual `deploy` input is explicitly set to `true`.
 - Do not enable deployment until the game is complete and the user explicitly authorizes release. A validation-only run does not deploy.
 
@@ -98,3 +98,15 @@ Release is not authorized merely because a build workflow exists. Before release
 - Corrected both NPC route axes to remain at coordinate 6 rather than moving outside the playable minimum. Added a regression test that exercises the affected route phases for a deterministic seed and asserts the resulting coordinates remain at least 6.
 - Commits: `dcb8263f34d8a2c2228319aa3ebe16777254d091` (NPC route fix), `39098ec33dc6012ad622dbca8b756b46b4160291` (regression test), `abebad10486fbef4ba584089249e425fa14ab67b` (system inventory).
 - Each changed file was refetched from `development/full-game` and matched the submitted content. The regression test is authored but has not been executed. No additional GitHub Actions run was started; compiler verification remains pending under the existing validation-run limit.
+
+
+## Continuous validation authorization — 2027-01-01
+
+- The user authorized additional GitHub Actions validation runs as needed; the former cap on Actions executions is removed.
+- This authorization covers development validation only. It does not authorize deployment or release, and it does not expand game scope.
+- Follow-up static review found a second NPC route boundary defect: phase 2 could move east from X=4095 to 4096, and phase 3 could move south from Y=4095 to 4096.
+- Corrected both candidate coordinates to remain at 4095 and added a regression test covering the eastern and southern edges. Existing northern and western edge coverage remains.
+- Commits: `95265036c0bc9459bf6694df6257ad87da38d55a` (NPC boundary guards), `57565700eaeea9961e58496330c12c1583187baf` (regression test), `959e576ae08d71aeaff758f499eeea02e5122f7d` (system inventory).
+- Refetched all three changed files from `development/full-game`; both route guards and the new regression test are present.
+- Static cadence analysis confirms the regression test's selected seeds and ticks exercise both guarded route phases. The Blood test runner has not yet executed these tests.
+- The available GitHub connection supports reading workflow runs and rerunning failed jobs, but exposes no workflow-dispatch action. No new Actions run has therefore been initiated from this session; the current manual-only workflow remains unchanged. Use the repository's Actions UI to dispatch validation if no dispatch-capable connection is available.
