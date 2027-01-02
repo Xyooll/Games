@@ -1,0 +1,83 @@
+:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #090d12; color: #d8e4e2; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 15%, #1b2c35 0, #090d12 65%); }
+.game-shell { width: min(100% - 28px, 760px); margin: 0 auto; padding: 28px 0 34px; }
+.game-title { margin: 0; text-align: center; letter-spacing: .22em; font-size: clamp(1.2rem, 4vw, 1.8rem); color: #e8d8a7; }
+.game-subtitle { margin: 9px 0 24px; text-align: center; color: #8ea5a4; font-size: .85rem; }
+.world-panel, .status-panel, .controls { border: 1px solid #33464a; background: #111a20dd; border-radius: 12px; padding: 16px; margin: 14px 0; box-shadow: 0 12px 36px #0005; }
+.world-label, .status-heading { color: #d7bc78; font-size: .72rem; letter-spacing: .18em; margin-bottom: 13px; }
+.world-grid { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 2px; background: #17242a; padding: 5px; border-radius: 7px; }
+.world-row { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; }
+.tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; font-size: clamp(.72rem, 2.6vw, 1.2rem); user-select: none; }
+.water { background: #173d50; color: #83c8d2; } .grass { background: #263f32; color: #92b88d; } .forest { background: #172b25; color: #5f9871; } .stone { background: #42464a; color: #b4b8b1; } .echo { background: #44345d; color: #e3c5ff; text-shadow: 0 0 9px #c9a0ff; }
+.player { background: #d4b86d; color: #17202a; font-weight: 900; box-shadow: 0 0 12px #e5c77d; }
+.legend { margin: 12px 0 0; text-align: center; color: #84999a; font-size: .68rem; }
+.status-line { margin: 6px 0; color: #b9c9c6; font-size: .82rem; } .hint { color: #7f9696; font-size: .74rem; line-height: 1.5; margin: 12px 0 0; }
+.controls { text-align: center; } .control-row { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.move-button, .world-button { border: 1px solid #607779; border-radius: 8px; background: #21343a; color: #e4e9dd; min-width: 58px; min-height: 48px; font: inherit; font-size: 1.15rem; cursor: pointer; touch-action: manipulation; }
+.move-button:active, .world-button:active { transform: translateY(1px); background: #38534f; }
+.world-button { margin-top: 14px; padding: 10px 18px; font-size: .78rem; letter-spacing: .04em; }
+.footer { margin-top: 22px; text-align: center; color: #53696c; font-size: .6rem; letter-spacing: .12em; }
+
+.region-label { margin: 0 0 12px; text-align: center; color: #c5b17c; font-size: .72rem; letter-spacing: .18em; }
+.danger-line { margin: 8px 0; color: #ff8c83; font-size: .82rem; }
+.journal-panel { border: 1px solid #6a5b7e; background: #1b1724; border-radius: 12px; padding: 16px; margin: 14px 0; }
+.action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.action-button { min-height: 44px; border: 1px solid #4c6468; border-radius: 8px; background: #192a30; color: #dce7df; font: inherit; font-size: .75rem; padding: 8px; cursor: pointer; touch-action: manipulation; }
+.action-button:active { background: #344b49; transform: translateY(1px); }
+.world-button { grid-column: 1 / -1; margin-top: 2px; }
+@media (min-width: 640px) { .action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+
+/* Movement-driven day phase and regional weather presentation. */
+.world-grid.phase-dawn { background-color: #463729; box-shadow: 0 0 14px #d9a45a33; }
+.world-grid.phase-morning { background-color: #263b3b; }
+.world-grid.phase-day { background-color: #17242a; }
+.world-grid.phase-dusk { background-color: #472e2c; box-shadow: 0 0 14px #c9785533; }
+.world-grid.phase-night { background-color: #0d1425; box-shadow: 0 0 18px #7785c455; }
+.world-grid.phase-night .tile:not(.player) { filter: brightness(.72) saturate(.82); }
+.world-grid.weather-wind .tile:not(.player) { text-shadow: 0 0 3px #c2d5dd55; }
+.world-grid.weather-fog .tile:not(.player) { opacity: .82; }
+.world-grid.weather-rain { background-image: repeating-linear-gradient(115deg, transparent 0 14px, #a7d5e522 15px 16px); }
+.world-grid.weather-storm { background-image: repeating-linear-gradient(115deg, transparent 0 10px, #c2b4f033 11px 12px); }
+
+
+/* Keyboard focus, reduced motion, and high-contrast preferences. */
+button:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid #f0d58d;
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+@media (prefers-contrast: more) {
+    .world-panel, .status-panel, .controls, .journal-panel {
+        border-color: #a7c0bd;
+    }
+    .hint, .legend, .footer {
+        color: #b8ceca;
+    }
+    .action-button, .move-button, .world-button {
+        border-color: #b8ceca;
+    }
+}
+
+/* Distinct, high-contrast map markers for interactive world entities. */
+.tile.container { background: #344653; color: #f1d99a; }
+.tile.settlement { background: #48412e; color: #f0d79a; }
+.tile.npc { background: #35434f; color: #d7e4f0; }
+.tile.npc-active { box-shadow: inset 0 0 0 1px rgba(215,228,240,.24); }
+.tile.npc-resting { filter: saturate(.58); opacity: .78; }
+.tile.wildlife { background: #234638; color: #b9e5b1; }
+.tile.wildlife-active { box-shadow: inset 0 0 0 1px rgba(185,229,177,.22); }
+.tile.wildlife-resting { filter: saturate(.62); opacity: .82; }
+.tile.campfire { background: #4a3022; color: #ffc17a; text-shadow: 0 0 8px #ff9c4a; }
+.tile.hostile { background: #4a2428; color: #ffb0a8; text-shadow: 0 0 8px #ff6b63; }
+.journal-confirmed { color: #b9e5b1; }
+.journal-theory { color: #e3c5ff; }
+.journal-contradicted { color: #ffb0a8; }
