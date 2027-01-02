@@ -1,7 +1,10 @@
 name: Blood browser build
 
 on:
-  # Manual validation; deployment requires the explicit deploy input.
+  # Validate every development-branch update; deployment remains manual-only.
+  push:
+    branches:
+      - development/full-game
   workflow_dispatch:
     inputs:
       deploy:
