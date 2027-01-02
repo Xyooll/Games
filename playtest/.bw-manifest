@@ -1,0 +1,11 @@
+# bw-manifest v1
+_headers
+assets/blood-boot.afcefcef8239.js
+assets/blood-host.14a0cddfd520.js
+assets/blood-motion.330bb8404604.js
+assets/blood-net.a3f5ff3598bd.js
+assets/game.cf82bad064af.wasm
+assets/styles.fa830ee1eae0.css
+build-manifest.json
+index.html
+robots.txt

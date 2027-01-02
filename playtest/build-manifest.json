@@ -1,0 +1,18 @@
+{
+  "base_path": "",
+  "runtime": "/assets/blood-boot.afcefcef8239.js",
+  "tap_runtime": "",
+  "boot_runtime": "/assets/blood-boot.afcefcef8239.js",
+  "bytes": {"runtime_js":{"raw":32457,"gzip":11926},"lazy_js":{"raw":47680,"gzip":17306},"user_js":{"raw":0,"gzip":0},"wasm":{"raw":264155,"gzip":95022}},
+  "assets": {
+    "styles.css": "/assets/styles.fa830ee1eae0.css",
+    "game.wasm": "/assets/game.cf82bad064af.wasm",
+    "blood-motion.js": "/assets/blood-motion.330bb8404604.js",
+    "blood-net.js": "/assets/blood-net.a3f5ff3598bd.js",
+    "blood-host.js": "/assets/blood-host.14a0cddfd520.js",
+    "blood-boot.js": "/assets/blood-boot.afcefcef8239.js"
+  },
+  "pages": [
+    {"route":"/","file":"index.html","tier":2,"html_bytes":9525,"js_bytes":32457,"runtime_js_bytes":32457,"lazy_js_bytes":47680,"user_js_bytes":0,"wasm_bytes":264155,"islands":1}
+  ]
+}
