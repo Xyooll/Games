@@ -97,7 +97,7 @@ Release is not authorized merely because a build workflow exists. Before release
 - Static edge-case review found a separate NPC route boundary defect: travelers generated at the minimum playable X or Y coordinate (6) could step to coordinate 5 during one route phase. Wildlife already guarded this boundary; NPC movement did not.
 - Corrected both NPC route axes to remain at coordinate 6 rather than moving outside the playable minimum. Added a regression test that exercises the affected route phases for a deterministic seed and asserts the resulting coordinates remain at least 6.
 - Commits: `dcb8263f34d8a2c2228319aa3ebe16777254d091` (NPC route fix), `39098ec33dc6012ad622dbca8b756b46b4160291` (regression test), `abebad10486fbef4ba584089249e425fa14ab67b` (system inventory).
-- Each changed file was refetched from `development/full-game` and matched the submitted content. The regression test is authored but has not been executed. No additional GitHub Actions run was started; compiler verification remains pending under the existing validation-run limit.
+- Each changed file was refetched from `development/full-game` and matched the submitted content. The regression test is authored but has not been executed. No additional GitHub Actions run was started in that session; compiler verification remained pending.
 
 
 ## Continuous validation authorization — 2027-01-01
