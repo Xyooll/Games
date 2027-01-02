@@ -789,15 +789,15 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
                 if s.seed == s.pending_campfire_seed && s.layer == s.pending_campfire_layer && s.chunk_window_loaded {
                     let index = chunk_window_index(chunk_x(s.pending_campfire_x),chunk_y(s.pending_campfire_y),s.chunk_window_x,s.chunk_window_y)
                     let slot = chunk_tile_index(s.pending_campfire_x,s.pending_campfire_y)
-                    if index == 0u64 { s.chunk_window_0.campfires = chunk_mask_add_slot(s.chunk_window_0.campfires,slot) }
-                    else if index == 1u64 { s.chunk_window_1.campfires = chunk_mask_add_slot(s.chunk_window_1.campfires,slot) }
-                    else if index == 2u64 { s.chunk_window_2.campfires = chunk_mask_add_slot(s.chunk_window_2.campfires,slot) }
-                    else if index == 3u64 { s.chunk_window_3.campfires = chunk_mask_add_slot(s.chunk_window_3.campfires,slot) }
-                    else if index == 4u64 { s.chunk_window_4.campfires = chunk_mask_add_slot(s.chunk_window_4.campfires,slot) }
-                    else if index == 5u64 { s.chunk_window_5.campfires = chunk_mask_add_slot(s.chunk_window_5.campfires,slot) }
-                    else if index == 6u64 { s.chunk_window_6.campfires = chunk_mask_add_slot(s.chunk_window_6.campfires,slot) }
-                    else if index == 7u64 { s.chunk_window_7.campfires = chunk_mask_add_slot(s.chunk_window_7.campfires,slot) }
-                    else if index == 8u64 { s.chunk_window_8.campfires = chunk_mask_add_slot(s.chunk_window_8.campfires,slot) }
+                    if index == 0u64 { s.chunk_window_0.campfires = chunk_mask_add_slot(mut s.chunk_window_0.campfires,slot) }
+                    else if index == 1u64 { s.chunk_window_1.campfires = chunk_mask_add_slot(mut s.chunk_window_1.campfires,slot) }
+                    else if index == 2u64 { s.chunk_window_2.campfires = chunk_mask_add_slot(mut s.chunk_window_2.campfires,slot) }
+                    else if index == 3u64 { s.chunk_window_3.campfires = chunk_mask_add_slot(mut s.chunk_window_3.campfires,slot) }
+                    else if index == 4u64 { s.chunk_window_4.campfires = chunk_mask_add_slot(mut s.chunk_window_4.campfires,slot) }
+                    else if index == 5u64 { s.chunk_window_5.campfires = chunk_mask_add_slot(mut s.chunk_window_5.campfires,slot) }
+                    else if index == 6u64 { s.chunk_window_6.campfires = chunk_mask_add_slot(mut s.chunk_window_6.campfires,slot) }
+                    else if index == 7u64 { s.chunk_window_7.campfires = chunk_mask_add_slot(mut s.chunk_window_7.campfires,slot) }
+                    else if index == 8u64 { s.chunk_window_8.campfires = chunk_mask_add_slot(mut s.chunk_window_8.campfires,slot) }
                 }
                 s.message = "Campfire placed and saved at this world coordinate."
             } else { s.message = "Campfire could not be saved; no materials were spent." }
@@ -817,7 +817,7 @@ priv fn on(mut s: State, move msg: Msg, mut cmds: web.Cmds<Msg>) {
             s.load_pending = false
             s.container_open = false
             s.container_key = ""
-            let data = sanitize_save(raw_data)
+            let data = sanitize_save(mut raw_data)
             s.x = data.x
             s.y = data.y
             s.seed = data.seed
